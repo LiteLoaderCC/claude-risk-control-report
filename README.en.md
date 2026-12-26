@@ -379,3 +379,7 @@ This is not a panic piece and not a "never use it" piece. It is just a light lef
 > Unofficial research, not affiliated with Anthropic. Findings come from public installers and limited tests; server rules, enforcement, and future versions can change. Treat this as a map, not a verdict.
 >
 > License: [AGPL-3.0](LICENSE)
+
+---
+
+<p align="center"><strong>Community links</strong> · <a href="https://linux.do/">LINUX DO</a></p>
