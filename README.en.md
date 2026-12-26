@@ -12,7 +12,7 @@
 >
 > We do not have Anthropic's server code or anyone's account data. We simply opened the clients installed on our own computers and phone, followed the `POST` requests in the code, and looked at what those clients prepare to hand over.
 >
-> Real account IDs, organization IDs, machine identifiers, grant keys, and private reports are removed. What remains is mechanism, categories of data, version numbers, code paths that can be checked in official installers, and a clear account of what we do not know.
+> Real account IDs, organization IDs, and private runtime reports are removed. What remains is mechanism, categories of data, version numbers, code paths that can be checked in official installers, and a clear account of what we do not know. The original `umber-finch` encrypted payload, its 32-byte decryption key, decrypted wasm/WAT, wrapper code, and verification script are included as evidence under [`evidence/umber-finch/`](evidence/umber-finch/README.md).
 
 ---
 
@@ -340,7 +340,20 @@ We do not have Anthropic's risk rules and did not run causal ban experiments. Wh
 - Field reference: [What does Claude collect?](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/docs/field-reference.md)
 - Android report (Chinese): [1.261218.19 report](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/android/REPORT-1.261218.19.md), [Android privacy guide (Chinese)](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/android/PRIVACY-GUIDE.md)
 
-Deliberately left out: real account/org IDs, machine GUIDs, Android IDs, IPs; captured grant/challenge keys; real 136-field reports; turnkey evasion recipes.
+### Evidence: `evidence/umber-finch/`
+
+Included:
+
+- `20.3155.1/umber-finch.bin` and `19.39161.4/umber-finch.bin`: original encrypted payloads for both versions;
+- `key.hex`: the 32-byte AES-256-GCM key (first 32 bytes of the captured `grant`);
+- `20.3155.1/program.wasm`, `program.wat`, `descriptor.json`: decrypted wasm and WebAssembly text disassembly;
+- `20.3155.1/wrapper.js`, `worker-extract.txt`, `asks.txt`: extracted official wrapper/worker code and the list of 153 offline queries;
+- `decrypt.mjs`: offline Node.js script that reproduces decryption with built-in modules only;
+- `19.39161.4/`: old-version decrypted output, showing the same key opens both versions.
+
+See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
+
+Still excluded: real account/org IDs, machine GUIDs, Android IDs, IPs; full captured response, `grant`/`challenge`, raw session logs; the offline harness `report.json` and `memory.bin` (they contain the test machine's real identifiers); turnkey evasion recipes.
 
 Methods: static unpacking of Electron `app.asar` / Bun standalone, limited live capture, an offline harness for the wasm; for Android, APK/split signature checks, JADX decompilation, permission/API scans, native-library import/disassembly review. Static code shows capability; a capture shows one run, not every user or version. Keep "code exists", "test ran", and "actually sent" separate.
 

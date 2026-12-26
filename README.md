@@ -12,7 +12,7 @@
 >
 > 我们没有拿到 Anthropic 的服务器代码，也没有拿到任何人的完整账号数据。我们只是把装在自己电脑和手机上的三个客户端拆开，顺着代码里的 `POST` 请求一路看过去，看看它们到底准备往服务器递什么东西。
 >
-> 所有涉及真实账号、组织、机器标识、grant key 和个人报告的内容都已经剔除。文中只保留机制、数据类别、版本号、可以在官方安装包里复核的代码路径，以及我们自己对边界的说明。
+> 所有涉及真实账号、组织标识和私密运行报告的内容都已经剔除。文中保留机制、数据类别、版本号、可以在官方安装包里复核的代码路径，以及我们自己对边界的说明；`umber-finch` 的原始加密载荷、32 字节解密密钥、解密后的 wasm/WAT 和包装代码作为证明材料放在 [`evidence/umber-finch/`](evidence/umber-finch/README.md)。
 
 ---
 
@@ -427,11 +427,24 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - 三端字段速查：[Claude 采集了什么](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/docs/field-reference.zh-CN.md)
 - Android 调研：[1.261218.19 调研报告](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/android/REPORT-1.261218.19.md)、[Android 隐私图解](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/android/PRIVACY-GUIDE.md)
 
-我们刻意没有放进这个仓库的东西：
+### 证明材料：`evidence/umber-finch/`
+
+已经放进这个仓库的：
+
+- `20.3155.1/umber-finch.bin` 和 `19.39161.4/umber-finch.bin`：两个版本的原始加密载荷；
+- `key.hex`：解密 `umber-finch` 的 32 字节 AES-256-GCM 密钥（抓包 `grant` 的前 32 字节）；
+- `20.3155.1/program.wasm`、`program.wat`、`descriptor.json`：解密后的 wasm 与 WebAssembly 文本反汇编；
+- `20.3155.1/wrapper.js`、`worker-extract.txt`、`asks.txt`：官方包装/worker 提取代码和 153 条离线查询清单；
+- `decrypt.mjs`：不联网、仅用 Node.js 内置模块就能复核解密的脚本；
+- `19.39161.4/`：旧版解密结果，用来验证同一把密钥确实能解开两个版本。
+
+对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
+
+依然没有放进这个仓库的：
 
 - 真实账号 UUID、组织 UUID、机器 GUID、Android ID、网卡 IP；
-- 抓包得到的 grant key、challenge、可解密报告的密钥；
-- 任何真实用户的 136 字段报告；
+- 完整抓包响应、完整 `grant/challenge` 和原始会话日志；
+- 离线 harness 生成的 `report.json`、`memory.bin`（含测试机真实机器标识）；
 - 面向绕过检查的操作配方。
 
 ### 方法
