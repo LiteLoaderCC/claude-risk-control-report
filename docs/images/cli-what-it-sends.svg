@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" role="img" aria-labelledby="title desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif">
+<title id="title">Claude Code CLI：一边写代码，一边写“工位简历”</title>
+<desc id="desc">Claude Code 模型请求与自动遥测字段</desc>
+<defs>
+<marker id="a0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a6f64"/></marker>
+<marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d9643f"/></marker>
+<marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f7d5a"/></marker>
+<marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3d6c9c"/></marker>
+</defs>
+<rect width="1200" height="750" rx="20" fill="#fbf7f0"/>
+<text x="44" y="58" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="31" fill="#2f2a25" font-weight="800" text-anchor="start" >Claude Code CLI：一边写代码，一边写“工位简历”</text>
+<text x="44" y="92" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="16.5" fill="#7a6f64" font-weight="400" text-anchor="start" >它不需要去拆你的主板——因为你把工作目录、Git、终端和进程都带在了身上。</text>
+<rect x="44" y="122" width="535" height="330" rx="14" fill="#ffffff" stroke="#e5dccf" stroke-width="1.5"/>
+<rect x="44" y="122" width="535" height="8" rx="4" fill="#d9643f"/>
+<text x="68" y="166" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="21" fill="#2f2a25" font-weight="700" text-anchor="start" >每次 /v1/messages 都带（关不掉）</text>
+<text x="68" y="202" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· metadata.user_id：device_id / account_uuid / session_id</text>
+<text x="68" y="231" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· 请求头：X-Claude-Code-Session-Id、prompt / agent /</text>
+<text x="80.78" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >request-class、User-Agent</text>
+<text x="68" y="289" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· 工作目录完整路径 + 附加目录 + 是否 Git 仓库</text>
+<text x="68" y="318" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· Git 分支、git 用户名、git status、最近 5 条提交</text>
+<text x="68" y="347" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· 平台、Shell、系统版本；登录模式还会把邮箱写进模型上下文</text>
+<text x="68" y="376" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· 系统用户名只出现在自动模式安全分类请求里</text>
+<rect x="621" y="122" width="535" height="330" rx="14" fill="#ffffff" stroke="#e5dccf" stroke-width="1.5"/>
+<rect x="621" y="122" width="535" height="8" rx="4" fill="#3f7d5a"/>
+<text x="645" y="166" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="21" fill="#2f2a25" font-weight="700" text-anchor="start" >自动遥测：/api/event_logging/v2/batch</text>
+<text x="645" y="202" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· device_id（64 hex）、rh（16 hex）、session_id、event_id</text>
+<text x="645" y="231" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· process：base64 JSON，含 uptime / rss / heap / CPU</text>
+<text x="645" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· env：平台、终端/IDE、Shell、包管理器、运行时、VCS、版本</text>
+<text x="645" y="289" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· tengu_init（抓包 68 字段）：Docker、secrets、私有 registry、</text>
+<text x="657.78" y="318" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >MCP、worktree、权限</text>
+<text x="645" y="347" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· tengu_cli_flags：启动参数；仓库 remote 只发 SHA-256 前 16 位</text>
+<text x="645" y="376" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="14.2" fill="#4f463d" font-weight="400" text-anchor="start" >· 事件批量上报：实测启动瞬间就有一批 102 条</text>
+<rect x="44" y="478" width="1111" height="96" rx="14" fill="#fbefcf" stroke="#ecd9a4" stroke-width="1.5"/>
+<text x="68" y="514" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="17.5" fill="#9a6b12" font-weight="700" text-anchor="start" >别误会“自定义中转”：</text>
+<text x="68" y="544" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="15.0" fill="#4f463d" font-weight="500" text-anchor="start" >设了 ANTHROPIC_BASE_URL 只改变模型请求的目的地；事件仍会发往 api.anthropic.com，功能开关请求还可能带上自定义域名的原文。</text>
+<rect x="44" y="598" width="535" height="128" rx="14" fill="#e2f0e7" stroke="#c5dfcf" stroke-width="1.5"/>
+<text x="68" y="630" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="17.5" fill="#2f6b4f" font-weight="700" text-anchor="start" >能关掉什么？</text>
+<text x="68" y="658" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >DISABLE_TELEMETRY / DO_NOT_TRACK /</text>
+<text x="68" y="679" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC 可关事件与 GrowthBook；</text>
+<text x="68" y="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >模型请求里的身份、路径、邮箱，以及设备检查，不在这些开关里。</text>
+<rect x="621" y="598" width="535" height="128" rx="14" fill="#e8f0fb" stroke="#c9dcf2" stroke-width="1.5"/>
+<text x="645" y="630" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="17.5" fill="#3d6c9c" font-weight="700" text-anchor="start" >它没发现的事</text>
+<text x="645" y="658" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >· 没找到 umber-finch；没看到上传硬件机器 ID / MAC / 主机名。</text>
+<text x="645" y="679" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >· 没找到按 IP / 时区 / 语言判断中国大陆用户的代码，也没发现 WebRTC /</text>
+<text x="645" y="700" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="13.6" fill="#4f463d" font-weight="400" text-anchor="start" >DNS 泄漏检测。</text>
+</svg>
