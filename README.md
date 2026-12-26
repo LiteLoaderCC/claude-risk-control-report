@@ -484,7 +484,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 
 > 这是一个非官方研究项目，与 Anthropic 无关。文中所有分析基于公开可得的客户端安装包和有限测试；服务端规则、实际处罚和未来版本可能变化。请把这份文档当作一张地图，而不是判决书。
 >
-> 许可证：[AGPL-3.0](LICENSE)
+> 许可证：[AGPL-3.0 + No-Claude Addendum](LICENSE)
 
 ---
 
