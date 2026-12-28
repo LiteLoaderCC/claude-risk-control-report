@@ -14,11 +14,18 @@
 >
 > Real account IDs, organization IDs, and private runtime reports are removed. What remains is mechanism, categories of data, version numbers, code paths that can be checked in official installers, and a clear account of what we do not know. The original `umber-finch` encrypted payload, its 32-byte decryption key, decrypted wasm/WAT, wrapper code, and verification script are included as evidence under [`evidence/umber-finch/`](evidence/umber-finch/README.md).
 
+> [!IMPORTANT]
+> **Update (2026-12-28): the latest stable release, `20.3155.2`, has removed `umber-finch`.**
+>
+> We checked the official macOS arm64 `20.3155.2` package (DMG 279,048,383 bytes) byte by byte. `Contents/Resources/` no longer contains `umber-finch.bin`; in `app.asar`, the strings `umber-finch`, `umberFinch`, `sendUmberFinch`, `umberFinchAsk`, `device_check_token`, and remote gate `4002574122` all occur **0** times, and `heavy-work-worker` no longer contains an `umberFinchAsk` call. The previous stable, `20.3155.1`, had all of them. See [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json) for the verification record.
+>
+> This check covered the macOS arm64 package only; the Windows build was not re-downloaded, and other reporting channels (telemetry, crash reports, etc.) were not re-audited. The investigation below is kept as the record for `19.39161.4` / `20.3155.1`.
+
 ---
 
 ## The short version
 
-- **The heaviest desktop piece is called `umber-finch`.** The server first hands the client a temporary key (`grant`); the client uses it to decrypt a local wasm program. The outer wrapper collects a few dozen basics; the inner wasm made **153 native system queries** on Windows and built a **136-field** report. Beyond hardware, it looks at loaded modules (Frida, MinHook, Sandboxie, Proxifier, etc.), proxy hints, hosts changes, TPM, Secure Boot, listening ports, sessions, and user names.
+- **The heaviest desktop piece is called `umber-finch`.** The server first hands the client a temporary key (`grant`); the client uses it to decrypt a local wasm program. The outer wrapper collects a few dozen basics; the inner wasm made **153 native system queries** on Windows and built a **136-field** report. Beyond hardware, it looks at loaded modules (Frida, MinHook, Sandboxie, Proxifier, etc.), proxy hints, hosts changes, TPM, Secure Boot, listening ports, sessions, and user names. (Update: this module is gone from stable `20.3155.2`; see the note above.)
 - **Desktop does not have just one device check.** Usage statistics, page performance, anonymous failure rows, Sentry errors/crash dumps (an unredacted memory snapshot may be attached), and the device check form five reporting paths. Bundled web code also contains autocomplete and draft-sync logic that may send text before the Send button is pressed — but that last point comes from bundled code only, not a live capture of the remote claude.ai page.
 - **Claude Code CLI tells a different story.** We found no `umber-finch`, but it does not need to inspect your motherboard: every `/v1/messages` carries `device_id`, `account_uuid`, `session_id`, the working directory, Git context, and system environment; telemetry adds process stats, terminal/IDE, package managers, `tengu_init` (68 fields in our capture), and CLI flags. **Pointing `ANTHROPIC_BASE_URL` at a gateway does not turn off telemetry to `api.anthropic.com`.**
 - **Android is a separate building, not a smaller desktop.** Three main doors: Sift (the **raw Android ID**), Anthropic's own `device_check_token` (an encrypted VM in the APK, AndroidKeyStore attestation, and Play Integrity), and event/diagnostic/analytics SDKs. The client does not block you locally for using a VPN, root, an emulator, or a timezone; it reads those states, reports them, and the server decides.
@@ -38,6 +45,7 @@
 | Claude Desktop (macOS) | `19.39161.7` | Static reading of the extracted `app.asar` | Reporting paths, headers, account states, GrowthBook, managed policy |
 | Claude Desktop (Windows) | `19.39161.4` | Unpacked installer; reviewed the device-check wrapper and encrypted file | Triggers, data lanes, encrypted container structure |
 | Claude Desktop (Windows) | `20.3155.1` | Captured traffic after a 1p sign-in; decrypted the payload offline with the grant and ran the wasm | Full device-check chain, 153 native queries, 136-field report, 8,291-byte output |
+| Claude Desktop (macOS) | `20.3155.2` | Downloaded the official arm64 DMG; byte-searched `app.asar`, `ion-dist.asar`, and workers | `umber-finch` payload, identifiers, and worker call are gone (verification record in evidence) |
 | Claude Code CLI | `2.1.308` / `2.1.354` / `2.1.358` | Static analysis of `2.1.308` (Bun standalone), string comparison for `2.1.354`, live capture on `2.1.358` | Model-request metadata, event logs, switch matrix, headers, account/org logic |
 | Claude for Android | `1.261218.19` | Pulled `base.apk` and three split APKs from a phone; JADX decompilation and native-library review | Sift, Anthropic device check, Play Integrity, event/diagnostic lanes; no live capture |
 
@@ -46,6 +54,8 @@
 ---
 
 # Chapter 1 — The 255 KB at 1 a.m.: how Desktop runs a checkup
+
+> **Update (2026-12-28):** This chapter documents `19.39161.4` and `20.3155.1`. Stable `20.3155.2` no longer contains `umber-finch`; the chapter is kept as a historical record.
 
 On the evening of December 25, 2026, Windows Claude Desktop had just signed in to a 1p account. `network-inspector` recorded:
 
@@ -349,7 +359,8 @@ Included:
 - `20.3155.1/program.wasm`, `program.wat`, `descriptor.json`: decrypted wasm and WebAssembly text disassembly;
 - `20.3155.1/wrapper.js`, `worker-extract.txt`, `asks.txt`: extracted official wrapper/worker code and the list of 153 offline queries;
 - `decrypt.mjs`: offline Node.js script that reproduces decryption with built-in modules only;
-- `19.39161.4/`: old-version decrypted output, showing the same key opens both versions.
+- `19.39161.4/`: old-version decrypted output, showing the same key opens both versions;
+- `20.3155.2/verification.json`: byte-level record showing that the latest stable release no longer contains `umber-finch` (there is no payload to include for that version).
 
 See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
 
@@ -357,7 +368,7 @@ Still excluded: real account/org IDs, machine GUIDs, Android IDs, IPs; full capt
 
 Methods: static unpacking of Electron `app.asar` / Bun standalone, limited live capture, an offline harness for the wasm; for Android, APK/split signature checks, JADX decompilation, permission/API scans, native-library import/disassembly review. Static code shows capability; a capture shows one run, not every user or version. Keep "code exists", "test ran", and "actually sent" separate.
 
-Still unknown: server retention/sharing/weights; Android `tables.bin` VM semantics and overlap with desktop; desktop key rotation; macOS/Windows branch differences; live third-party SDK flags; current remote page behavior.
+Still unknown: server retention/sharing/weights; Android `tables.bin` VM semantics and overlap with desktop; desktop key rotation; macOS/Windows branch differences; live third-party SDK flags; current remote page behavior; whether the server moved to another device-check mechanism after `20.3155.2` removed `umber-finch`, and whether other reporting channels changed accordingly.
 
 ---
 

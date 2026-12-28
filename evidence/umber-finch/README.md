@@ -2,6 +2,8 @@
 
 这个目录保存主报告 [README.md](../../README.md) 中用到的桌面端设备检查原始载荷、解密密钥、解密后的程序与调用代码，方便任何人离线复核。
 
+> **后续更新（2026-12-28）：** 最新稳定版 **20.3155.2**（macOS arm64）已经移除了 `umber-finch`。我们复核了官方 DMG：`Contents/Resources/` 下没有 `umber-finch.bin`，`app.asar` 中 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token`、`4002574122` 的命中次数均为 0，`heavy-work-worker` 中也没有 `umberFinchAsk` 调用。因此这里只保留 `19.39161.4` 与 `20.3155.1` 的载荷；20.3155.2 的复核记录见 [`20.3155.2/verification.json`](20.3155.2/verification.json)。
+
 > 这里只放研究所需的载荷和代码，不放真实账号、组织 UUID、完整抓包日志、原始 `grant/challenge`、`report.json`、`memory.bin` 或其他包含本机标识的私密数据。
 
 ## 文件清单
@@ -12,6 +14,8 @@ evidence/umber-finch/
 ├─ key.hex                      # 32 字节 AES-256-GCM 密钥（hex，65 字节含换行）
 ├─ decrypt.mjs                  # 离线解密 / 验证脚本（仅 Node.js 内置模块）
 ├─ SHA256SUMS                   # 本目录全部文件的 SHA-256 校验表
+├─ 20.3155.2/
+│  └─ verification.json         # 最新稳定版已移除 umber-finch 的逐字节复核记录（无载荷）
 ├─ 20.3155.1/
 │  ├─ umber-finch.bin           # 官方 20.3155.1 原始加密载荷，255,597 B
 │  ├─ descriptor.json           # 解密后的 JSON descriptor（格式化显示）
@@ -60,6 +64,17 @@ node decrypt.mjs --input 19.39161.4/umber-finch.bin
 
 两个版本解出的 descriptor 原始字节 SHA-256 相同：`382ddf097937deeb97b53c0b6e95d3b89ae5b074ae52e35845d3b0ad389dd554`。
 
+## 后续版本：`20.3155.2` 已移除 `umber-finch`
+
+2026-12-28 复核最新稳定版 macOS arm64 `20.3155.2`（官方 DMG，279,048,383 字节）时确认，这个版本已经不再包含 `umber-finch`：
+
+- `Contents/Resources/` 下没有 `umber-finch.bin`；
+- `app.asar`（157,901,298 字节，归档内 2,172 个文件）中 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数均为 0；`heavy-work-worker` 的 4 个 JS 文件里 `umberFinchAsk`、`umberFinch`、`askNative`、`device_check` 也均为 0；
+- `ion-dist.asar` 中仅剩 1 处 `device_check_token`，位于随包网页代码的 `session_report` 相关逻辑里，不是原生的 `umber-finch` 包装或 worker 调用；
+- `app.asar` 仍保留 1 处 `device_check_unavailable` 错误码字符串，以及 heavy-work-worker 归档名等通用命中，不构成设备检查实现。
+
+因此本目录不再提供 `20.3155.2/umber-finch.bin`（该文件已不存在）；完整检索结果与 `Info.plist` 中 `ElectronAsarIntegrity` 记录的 asar 头哈希见 [`20.3155.2/verification.json`](20.3155.2/verification.json)。本次只核对了 macOS arm64 包，Windows 版未单独下载。
+
 容器格式（每个候选块）：
 
 ```text
@@ -88,6 +103,7 @@ u32_be(descriptorLen) | descriptor JSON (814 B) | program.wasm
 ## 来源
 
 - 加密载荷来自 Windows Claude Desktop `20.3155.1` 与 `19.39161.4` 的官方安装包 `resources/umber-finch.bin`。
+- 20.3155.2 的复核来源：[20.3155.2 macOS arm64 DMG](https://downloads.claude.ai/releases/darwin/arm64/20.3155.2/Claude-1847149e60d3b83cb48e04053a2fc80581d4eea5.dmg)（该版本已不含 `umber-finch.bin`）。
 - 解密、离线执行和分析的完整文字记录见主仓库：
   - [umber-finch 全流程分析报告](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/docs/device-check-umber-finch-conclusions.md)
   - [桌面端风控/检测逻辑静态分析](https://github.com/LiteLoaderCC/LiteloaderCC/blob/main/docs/claude-desktop-risk-control.md)

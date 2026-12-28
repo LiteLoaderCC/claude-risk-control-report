@@ -14,13 +14,20 @@
 >
 > 所有涉及真实账号、组织标识和私密运行报告的内容都已经剔除。文中保留机制、数据类别、版本号、可以在官方安装包里复核的代码路径，以及我们自己对边界的说明；`umber-finch` 的原始加密载荷、32 字节解密密钥、解密后的 wasm/WAT 和包装代码作为证明材料放在 [`evidence/umber-finch/`](evidence/umber-finch/README.md)。
 
+> [!IMPORTANT]
+> **后续更新（2026-12-28）：最新稳定版 `20.3155.2` 已经移除了 `umber-finch`。**
+>
+> 我们对官方 macOS arm64 `20.3155.2`（DMG 279,048,383 字节）逐字节复核：`Contents/Resources/` 下不再有 `umber-finch.bin`；`app.asar` 里 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数都是 **0**，`heavy-work-worker` 里也不再包含 `umberFinchAsk` 调用。上一个稳定版 `20.3155.1` 里这些都还在。复核记录见 [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json)。
+>
+> 本次只核对了 macOS arm64 包，Windows 版未单独下载；其他上报通道（遥测、崩溃上报等）是否也有调整，不在这次复核范围内。下面的调查原文保留，作为 `19.39161.4` / `20.3155.1` 时期的记录。
+
 ---
 
 ## 三分钟看完
 
 如果你现在正端着饭、或者只是在通勤路上刷到这篇东西，先把结论放在这里：
 
-- **桌面端（Claude Desktop）最重的一环叫 `umber-finch`。** 它不是“读一下你的 CPU 型号”这么简单：服务端先给一把临时钥匙（`grant`），客户端再用它解开本地加密的 wasm 程序；外层采集几十个基础字段，内层在 Windows 上跑了 **153 次** 原生系统查询，生成一份含 **136 个字段** 的报告。除了硬件，它还看已加载模块（Frida、MinHook、Sandboxie 等）、代理、hosts 改写、TPM、安全启动、监听端口、会话和用户名。
+- **桌面端（Claude Desktop）最重的一环叫 `umber-finch`。** 它不是“读一下你的 CPU 型号”这么简单：服务端先给一把临时钥匙（`grant`），客户端再用它解开本地加密的 wasm 程序；外层采集几十个基础字段，内层在 Windows 上跑了 **153 次** 原生系统查询，生成一份含 **136 个字段** 的报告。除了硬件，它还看已加载模块（Frida、MinHook、Sandboxie 等）、代理、hosts 改写、TPM、安全启动、监听端口、会话和用户名。（后续更新：该模块已在最新稳定版 `20.3155.2` 中移除，见文首。）
 - **桌面端不止设备检查。** 使用统计、网页性能、匿名故障、Sentry 错误/崩溃（崩溃时可能带内存快照）、设备检查，一起构成了五条上报通道；此外，输入框自动补全、Code 草稿同步等网页代码逻辑可能在按下发送前就让内容离开本机——但这一条只在随包网页代码里确认过，没有对线上页面做抓包。
 - **Claude Code CLI 是另一种画风。** 它没有发现 `umber-finch`，但它本来就不需要拆主板：每一次 `/v1/messages` 都带着 `device_id`、`account_uuid`、`session_id`、工作目录、Git 状态和系统环境；自动遥测还会上报进程画像、终端/IDE、包管理器、`tengu_init`（抓包 68 个字段）和启动 flags。**把 `ANTHROPIC_BASE_URL` 指向中转，也不会自动关掉发往 `api.anthropic.com` 的遥测。**
 - **Android 是另一栋楼，不是桌面端的缩小版。** 它有三扇主要的大门：第三方反欺诈 Sift（**Android ID 原值**）、Anthropic 自己的 `device_check_token`（APK 里的加密 VM + AndroidKeyStore 证明 + Play Integrity），以及事件/诊断/分析 SDK。客户端不会因为 VPN、root、模拟器或时区在本地拦你；但会把这些状态读出来、交上去，由服务器决定。
@@ -42,6 +49,7 @@
 | Claude Desktop（macOS） | `19.39161.7` | 从 `app.asar` 提取主进程和页面代码，静态阅读 | 上报通道、请求头、账号状态、GrowthBook、托管策略等全局机制 |
 | Claude Desktop（Windows） | `19.39161.4` | 解包 Windows 安装，核对设备检查的外层包装和加密文件 | `umber-finch` 的触发条件、字段分流、加密容器结构 |
 | Claude Desktop（Windows） | `20.3155.1` | 在 1p 登录后抓包；获得 `grant` 后离线解开加密载荷并执行 wasm | 完整的设备检查链路、153 次原生查询、136 字段报告、8,291 字节输出 |
+| Claude Desktop（macOS） | `20.3155.2` | 下载官方 arm64 DMG，对 `app.asar`、`ion-dist.asar` 和 worker 做字节检索 | `umber-finch` 载荷、标识与 worker 调用均已移除（复核记录见证据目录） |
 | Claude Code CLI | `2.1.308` / `2.1.354` / `2.1.358` | 静态分析 `2.1.308`（Bun standalone），比对 `2.1.354` 字符串，并在 `2.1.358` 实机抓流量 | 模型请求元数据、事件日志、开关矩阵、请求头、账号/组织机制 |
 | Claude for Android | `1.261218.19` | 从手机拉取 `base.apk` 与三个 split；JADX 反编译与原生库清点 | Sift、Anthropic 设备检查、Play Integrity、事件/诊断通道；未做实时抓包 |
 
@@ -50,6 +58,8 @@
 ---
 
 # 第一章 凌晨的 255 KB：桌面端怎样给你“体检”
+
+> **后续更新（2026-12-28）：** 本章记录的是 `19.39161.4` 与 `20.3155.1` 的机制。最新稳定版 `20.3155.2` 已不再包含 `umber-finch`，以下内容作为历史记录保留。
 
 故事从一张很普通的抓包记录开始。
 
@@ -436,7 +446,8 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - `20.3155.1/program.wasm`、`program.wat`、`descriptor.json`：解密后的 wasm 与 WebAssembly 文本反汇编；
 - `20.3155.1/wrapper.js`、`worker-extract.txt`、`asks.txt`：官方包装/worker 提取代码和 153 条离线查询清单；
 - `decrypt.mjs`：不联网、仅用 Node.js 内置模块就能复核解密的脚本；
-- `19.39161.4/`：旧版解密结果，用来验证同一把密钥确实能解开两个版本。
+- `19.39161.4/`：旧版解密结果，用来验证同一把密钥确实能解开两个版本；
+- `20.3155.2/verification.json`：最新稳定版已移除 `umber-finch` 的逐字节复核记录（该版本没有加密载荷可收录）。
 
 对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
 
@@ -461,7 +472,8 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - 桌面端 key 的轮换周期、跨账号/cohort 的分发规则；
 - macOS 与 Windows 分支在真实抓包中的全部差异；
 - 第三方 SDK 的线上开关状态；
-- 线上网页（不是随包代码）当前的真实行为。
+- 线上网页（不是随包代码）当前的真实行为；
+- `20.3155.2` 移除 `umber-finch` 之后，服务端是否改用其他设备检查方式，以及其他上报通道有没有同步变化。
 
 ---
 
