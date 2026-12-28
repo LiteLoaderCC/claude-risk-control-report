@@ -17,9 +17,9 @@
 > [!IMPORTANT]
 > **Update (2026-12-28): the latest stable release, `20.3155.2`, has removed `umber-finch`.**
 >
-> We checked the official macOS arm64 `20.3155.2` package (DMG 279,048,383 bytes) byte by byte. `Contents/Resources/` no longer contains `umber-finch.bin`; in `app.asar`, the strings `umber-finch`, `umberFinch`, `sendUmberFinch`, `umberFinchAsk`, `device_check_token`, and remote gate `4002574122` all occur **0** times, and `heavy-work-worker` no longer contains an `umberFinchAsk` call. The previous stable, `20.3155.1`, had all of them. See [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json) for the verification record.
+> We checked both official packages of `20.3155.2` byte by byte: macOS arm64 (DMG 279,048,383 bytes) and Windows x64 (Squirrel installer 283,837,600 bytes, wrapping `AnthropicClaude-20.3155.2-full.nupkg`). Neither package contains `umber-finch.bin`; in `app.asar`, the strings `umber-finch`, `umberFinch`, `sendUmberFinch`, `umberFinchAsk`, `device_check_token`, and remote gate `4002574122` all occur **0** times, and `heavy-work-worker` no longer contains an `umberFinchAsk` call. The previous stable, `20.3155.1`, had all of them. See [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json) for the verification record.
 >
-> This check covered the macOS arm64 package only; the Windows build was not re-downloaded, and other reporting channels (telemetry, crash reports, etc.) were not re-audited. The investigation below is kept as the record for `19.39161.4` / `20.3155.1`.
+> Other reporting channels (telemetry, crash reports, etc.) were not re-audited. The investigation below is kept as the record for `19.39161.4` / `20.3155.1`.
 
 ---
 
@@ -45,7 +45,7 @@
 | Claude Desktop (macOS) | `19.39161.7` | Static reading of the extracted `app.asar` | Reporting paths, headers, account states, GrowthBook, managed policy |
 | Claude Desktop (Windows) | `19.39161.4` | Unpacked installer; reviewed the device-check wrapper and encrypted file | Triggers, data lanes, encrypted container structure |
 | Claude Desktop (Windows) | `20.3155.1` | Captured traffic after a 1p sign-in; decrypted the payload offline with the grant and ran the wasm | Full device-check chain, 153 native queries, 136-field report, 8,291-byte output |
-| Claude Desktop (macOS) | `20.3155.2` | Downloaded the official arm64 DMG; byte-searched `app.asar`, `ion-dist.asar`, and workers | `umber-finch` payload, identifiers, and worker call are gone (verification record in evidence) |
+| Claude Desktop (macOS / Windows) | `20.3155.2` | Downloaded the official macOS arm64 DMG and Windows x64 installer; byte-searched `app.asar`, `ion-dist.asar`, and workers | `umber-finch` payload, identifiers, and worker call are gone (verification record in evidence) |
 | Claude Code CLI | `2.1.308` / `2.1.354` / `2.1.358` | Static analysis of `2.1.308` (Bun standalone), string comparison for `2.1.354`, live capture on `2.1.358` | Model-request metadata, event logs, switch matrix, headers, account/org logic |
 | Claude for Android | `1.261218.19` | Pulled `base.apk` and three split APKs from a phone; JADX decompilation and native-library review | Sift, Anthropic device check, Play Integrity, event/diagnostic lanes; no live capture |
 
@@ -360,7 +360,7 @@ Included:
 - `20.3155.1/wrapper.js`, `worker-extract.txt`, `asks.txt`: extracted official wrapper/worker code and the list of 153 offline queries;
 - `decrypt.mjs`: offline Node.js script that reproduces decryption with built-in modules only;
 - `19.39161.4/`: old-version decrypted output, showing the same key opens both versions;
-- `20.3155.2/verification.json`: byte-level record showing that the latest stable release no longer contains `umber-finch` (there is no payload to include for that version).
+- `20.3155.2/verification.json`: byte-level record showing that the latest stable release (macOS arm64 and Windows x64) no longer contains `umber-finch` (there is no payload to include for that version).
 
 See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
 

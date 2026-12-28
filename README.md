@@ -17,9 +17,9 @@
 > [!IMPORTANT]
 > **后续更新（2026-12-28）：最新稳定版 `20.3155.2` 已经移除了 `umber-finch`。**
 >
-> 我们对官方 macOS arm64 `20.3155.2`（DMG 279,048,383 字节）逐字节复核：`Contents/Resources/` 下不再有 `umber-finch.bin`；`app.asar` 里 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数都是 **0**，`heavy-work-worker` 里也不再包含 `umberFinchAsk` 调用。上一个稳定版 `20.3155.1` 里这些都还在。复核记录见 [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json)。
+> 我们分别下载官方 macOS arm64（DMG 279,048,383 字节）与 Windows x64（Squirrel 安装包 283,837,600 字节，内含 `AnthropicClaude-20.3155.2-full.nupkg`）的 `20.3155.2` 逐字节复核：两个平台的 `resources/` 下都不再有 `umber-finch.bin`；`app.asar` 里 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数都是 **0**，`heavy-work-worker` 里也不再包含 `umberFinchAsk` 调用。上一个稳定版 `20.3155.1` 里这些都还在。复核记录见 [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json)。
 >
-> 本次只核对了 macOS arm64 包，Windows 版未单独下载；其他上报通道（遥测、崩溃上报等）是否也有调整，不在这次复核范围内。下面的调查原文保留，作为 `19.39161.4` / `20.3155.1` 时期的记录。
+> 其他上报通道（遥测、崩溃上报等）是否也有调整，不在这次复核范围内。下面的调查原文保留，作为 `19.39161.4` / `20.3155.1` 时期的记录。
 
 ---
 
@@ -49,7 +49,7 @@
 | Claude Desktop（macOS） | `19.39161.7` | 从 `app.asar` 提取主进程和页面代码，静态阅读 | 上报通道、请求头、账号状态、GrowthBook、托管策略等全局机制 |
 | Claude Desktop（Windows） | `19.39161.4` | 解包 Windows 安装，核对设备检查的外层包装和加密文件 | `umber-finch` 的触发条件、字段分流、加密容器结构 |
 | Claude Desktop（Windows） | `20.3155.1` | 在 1p 登录后抓包；获得 `grant` 后离线解开加密载荷并执行 wasm | 完整的设备检查链路、153 次原生查询、136 字段报告、8,291 字节输出 |
-| Claude Desktop（macOS） | `20.3155.2` | 下载官方 arm64 DMG，对 `app.asar`、`ion-dist.asar` 和 worker 做字节检索 | `umber-finch` 载荷、标识与 worker 调用均已移除（复核记录见证据目录） |
+| Claude Desktop（macOS / Windows） | `20.3155.2` | 下载官方 macOS arm64 DMG 与 Windows x64 安装包，对 `app.asar`、`ion-dist.asar` 和 worker 做字节检索 | `umber-finch` 载荷、标识与 worker 调用均已移除（复核记录见证据目录） |
 | Claude Code CLI | `2.1.308` / `2.1.354` / `2.1.358` | 静态分析 `2.1.308`（Bun standalone），比对 `2.1.354` 字符串，并在 `2.1.358` 实机抓流量 | 模型请求元数据、事件日志、开关矩阵、请求头、账号/组织机制 |
 | Claude for Android | `1.261218.19` | 从手机拉取 `base.apk` 与三个 split；JADX 反编译与原生库清点 | Sift、Anthropic 设备检查、Play Integrity、事件/诊断通道；未做实时抓包 |
 
@@ -447,7 +447,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - `20.3155.1/wrapper.js`、`worker-extract.txt`、`asks.txt`：官方包装/worker 提取代码和 153 条离线查询清单；
 - `decrypt.mjs`：不联网、仅用 Node.js 内置模块就能复核解密的脚本；
 - `19.39161.4/`：旧版解密结果，用来验证同一把密钥确实能解开两个版本；
-- `20.3155.2/verification.json`：最新稳定版已移除 `umber-finch` 的逐字节复核记录（该版本没有加密载荷可收录）。
+- `20.3155.2/verification.json`：最新稳定版（macOS arm64 与 Windows x64）已移除 `umber-finch` 的逐字节复核记录（该版本没有加密载荷可收录）。
 
 对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
 
