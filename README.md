@@ -26,6 +26,11 @@
 >
 > 我们复核了官方 macOS 与 Windows 安装包：它在 `20.3155.2` 的随包网页代码（`ion-dist.asar`）里确实存在，是网页侧的防欺诈浏览器上报组件（`SendBrowserReport`，复用 `device_check_token` 接口），但在随包副本中默认关闭；在最新版 macOS `20.10192.0` / `20.10192.1` / `20.10767.0` 与 Windows `20.10192.0` / `20.10192.1` 中，相关标识和代码已全部消失。详见下文“后续核查”和证据记录。
 
+> [!NOTE]
+> **后续更新（2026-12-30）：最新版桌面端仍保留第三方 Sift 浏览器信标配置。**
+>
+> 在 `20.10192.0`、`20.10192.1`、`20.10767.0` 等最新包中，`ion-dist.asar` 仍有 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 与远程开关 `sift_browser_script_kill_switch`；`s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。我们从该地址下载了当前信标脚本 `s.js`（版本 122），逐项整理了它的上报字段、`__ssid` cookie 和 1×1 GIF 信标机制，见下文“桌面端 Sift 浏览器信标”。
+
 ---
 
 ## 三分钟看完
@@ -51,9 +56,28 @@
 
 - **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我们没有观察到它实际启动。
 - **最新版里已经没有它了。** 我们检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
-- **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；本次只做了安装包静态检查，没有对线上 claude.ai 网页抓包。
+- **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；详见下一节。
 
 边界不变：客户端包里没有，只能说明这个版本的静态文件不再包含这段网页代码；服务端下发的网页包和功能开关仍可能独立变化。复核记录见 [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)。
+
+---
+
+## 后续核查：桌面端 Sift 浏览器信标（2026-12-30）
+
+Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同：不是本地加密 wasm，而是网页里加载的一段脚本 + 图片信标。结合最新官方安装包与我们从 `https://s-cdn.anthropic.com/s.js` 下载的当前脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），整理如下。
+
+- **桌面端配置仍在。** 最新稳定版 macOS/Windows `20.10192.1`（以及 `20.10192.0`、`20.10767.0`）的 `ion-dist.asar` 中仍包含 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 和功能开关 `sift_browser_script_kill_switch`；`app.asar` 也保留 `s-cdn.anthropic.com` 的允许列表。DNS 查询显示 `s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。
+- **脚本怎么发。** `s.js` 暴露 `_sift` 命令队列（`_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等）。`_trackPageview` 采集本页信号后创建 `new Image(1,1)`，请求 `https://<trackerUrl>/images/<random>.gif?<query>&z=z`，返回的是一张几十字节的 1×1 GIF。当前配置把 `_setTrackerUrl` 设为 `s-cdn.anthropic.com`，`_setRedactedQueryParams` 为 `["q","returnTo"]`，`_setSessionId` 的值会做 MD5，并启用 `cacheStableSignals:true`；脚本默认 `trackerUrl` 是 `hexagon-analytics.com`。
+- **上报了什么。** 代码里有两组键，上限 54 + 31 = 85 个，外加固定尾缀 `z=z`；空值会被省略（外部公开抓包称实际约 79 个非空参数，和这里的字段集合量级一致）。字段大致分为：
+  - 身份与会话：`bk`（beacon key）、`ui`（调用方传入的用户 ID，公开分析称是账户 UUID）、`S`（会话 ID 的 MD5）、`uu`（`__ssid` cookie 里的设备 UUID）、`P`、`tm`、`r`、`v`；
+  - 页面：标题、URL、来源页（按配置抹掉 `q`/`returnTo`）、hostname、字符集、语言；
+  - 浏览器与环境：UA、platform、vendor、屏幕/窗口尺寸、color depth、时区偏移与夏令时、cookie/DNT、触控点、online、hardwareConcurrency、deviceMemory、plugins/mimeTypes 哈希、javaEnabled、storage、notification permission、webdriver、outerWidth/outerHeight、adBlock 检测、无痕/隐私窗口检测（detectIncognito）、browserName；
+  - 指纹：canvas 哈希 `cf`、音频指纹 `fad`（OfflineAudioContext）、WebGL vendor/renderer `fvch`、数学函数指纹 `fmf`、语言/时区 `fl`/`ft`、屏幕/颜色/对比度/HDR/PDF 等稳定信号（`fph`…`pfe`）；
+  - 篡改检测：`tl`、`tr`、`ts`、`tb`（语言、分辨率、OS、浏览器是否疑似被篡改）。
+- **`__ssid` cookie。** `s.js` 从 `document.cookie` 读取 `__ssid`；缺失或长度不足 15 时生成随机 UUID 并写回 cookie（脚本里过期时间为 4 年后），同时作为 `uu` 字段上报。
+- **边界。** 这次只做了安装包和脚本源码的静态检查，没有在最新版上做实机网络抓包；公开报道（Reddit/HN、IT之家等）称登录页会加载 Sift 脚本并发出带参数的 GIF 请求，且该脚本受远程开关、合规条件、特定路径等影响。脚本是远程下发的（缓存 1 小时，内容会随 Sift 更新），以上字段清单以本次下载的 v122 为准。此外，页面代码里没有找到面向用户的关闭开关。
+
+复核记录见 [`evidence/sift/verification.json`](evidence/sift/verification.json)。
 
 ---
 
@@ -469,6 +493,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
 
 - [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)：`Glistening Summit` 在 `20.3155.2` 与最新版 macOS / Windows 包中的逐字节检索记录。
+- [`evidence/sift/verification.json`](evidence/sift/verification.json)：桌面端 Sift 配置、`s.js` 哈希与字段表、`__ssid` cookie 机制的静态复核记录。
 
 依然没有放进这个仓库的：
 

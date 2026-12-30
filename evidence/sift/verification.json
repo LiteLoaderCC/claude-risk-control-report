@@ -1,0 +1,183 @@
+{
+  "updatedOn": "2026-12-30",
+  "subject": {
+    "name": "Sift browser beacon",
+    "vendor": "Sift (formerly Sift Science)",
+    "host": "s-cdn.anthropic.com",
+    "configuredHostField": "siftCdnHost",
+    "beaconKey": "99dfa2e716",
+    "scriptUrl": "https://s-cdn.anthropic.com/s.js"
+  },
+  "siftScript": {
+    "url": "https://s-cdn.anthropic.com/s.js",
+    "httpLastModified": "Wed, 11 Nov 2026 09:45:27 GMT",
+    "compressedBytes": 19833,
+    "compressedSha256": "b8bd14937f224819e215fb6144e77aca8b3b33997f8510760e4b7214f543fdb1",
+    "decompressedBytes": 58420,
+    "decompressedSha256": "f3eca28af55db0ed9921bf3151e1a07b3b43684b50154ef507dcc9e4b57f0b7c",
+    "scriptVersion": "122",
+    "defaultTrackerUrl": "hexagon-analytics.com",
+    "note": "Third-party minified script; only hashes and analyzed identifiers/field names are recorded here, not the full source."
+  },
+  "packagePresence": {
+    "latestChecked": {
+      "20.10192.1": {
+        "platforms": [
+          "macOS arm64",
+          "Windows x64"
+        ],
+        "appAsarBytes": {
+          "macOS": 165800881,
+          "Windows": 163723742
+        },
+        "ionDistAsarBytes": 187623066,
+        "ionDistAsarCounts": {
+          "siftBeaconKey": 1,
+          "siftCdnHost": 2,
+          "sift_browser_script_kill_switch": 1,
+          "s-cdn.anthropic.com": 1
+        },
+        "appAsarCounts": {
+          "s-cdn.anthropic.com": 4
+        }
+      },
+      "20.10192.0": {
+        "platforms": [
+          "macOS arm64",
+          "Windows x64"
+        ],
+        "present": true
+      },
+      "20.10767.0": {
+        "platforms": [
+          "macOS arm64 (latest channel)"
+        ],
+        "present": true
+      }
+    },
+    "alreadyPresentIn": "20.3155.2 (before the latest builds); sift_browser_script_kill_switch and siftCdnHost were also present there.",
+    "dns": {
+      "host": "s-cdn.anthropic.com",
+      "cname": "b-0.hexagon-cdn.com"
+    }
+  },
+  "configFoundInBundle": {
+    "siftBeaconKey": "99dfa2e716",
+    "siftCdnHost": "s-cdn.anthropic.com",
+    "killSwitchFlagName": "sift_browser_script_kill_switch",
+    "errorFiltering": "siftCdnHost is also used to filter s-cdn requests out of error reporting.",
+    "loadSide": "The bundled ion-dist.asar carries the config and kill-switch name; the script itself is fetched at runtime from s-cdn.anthropic.com."
+  },
+  "beaconMechanism": {
+    "commandQueue": [
+      "_setAccount",
+      "_setUserId",
+      "_setPartnerUserId",
+      "_setSessionId",
+      "_setRedactedQueryParams",
+      "_setTrackerUrl",
+      "_setCookieDomain",
+      "_setPriority",
+      "_trackPageview"
+    ],
+    "sendCode": "var ct=function(e,t){var n=new Image(1,1); ... n.src=\"https://\"+t+\"/images/\"+r+\".gif?\"+e};",
+    "queryConstruction": "lt() builds a query from rt(...) and the FingerprintJS-derived stable signals, then appends &z=z before calling ct(query, trackerUrl).",
+    "configuredRedactedParams": [
+      "q",
+      "returnTo"
+    ],
+    "sessionIdHashed": true,
+    "urlPattern": "https://s-cdn.anthropic.com/images/<random>.gif?<query>&z=z"
+  },
+  "fields": {
+    "baseKeys": [
+      "bk", "tm", "r", "v", "cs", "h", "l", "P", "S", "ui", "uu", "t", "u", "rf",
+      "ua", "nm", "mh", "np", "ph", "sh", "sw", "cd", "p", "to", "d", "ce", "dt",
+      "tp", "ol", "pr", "ps", "vd", "hc", "je", "ss", "ls", "in", "db", "cp", "tl",
+      "tr", "ts", "tb", "ab", "cf", "pri", "sri", "pf", "inc", "bn", "ow", "oh",
+      "wd", "npe"
+    ],
+    "baseKeyCount": 54,
+    "stableSignalKeys": [
+      "fph", "fsh", "fsw", "fcd", "fp", "ftp", "fhc", "fss", "fls", "fin", "fcp",
+      "fvch", "fad", "fdm", "fvf", "fcg", "fic", "ffc", "fm", "fc", "frm", "fhdr",
+      "fmf", "fa", "fte", "fts", "fce", "fpdf", "fl", "ft", "pfe"
+    ],
+    "stableSignalKeyCount": 31,
+    "totalKeyCount": 85,
+    "fixedSuffix": "z=z",
+    "omittedWhenEmpty": true,
+    "meaning": {
+      "identity": {
+        "bk": "beacon key (configured as 99dfa2e716)",
+        "ui": "userId passed by caller (public analyses report the account UUID)",
+        "S": "MD5 of sessionId",
+        "uu": "userUuid from the __ssid cookie",
+        "P": "partnerUserId",
+        "tm": "timestamp",
+        "r": "random value",
+        "v": "script version (122)"
+      },
+      "page": {
+        "t": "document title",
+        "u": "page URL",
+        "rf": "referrer with redacted query params",
+        "h": "hostname",
+        "l": "navigator language",
+        "cs": "document character set"
+      },
+      "browserEnvironment": [
+        "userAgent",
+        "platform / product / productSub / vendor",
+        "screen, outer window size, color depth",
+        "timezone offset and DST offset",
+        "cookieEnabled, doNotTrack, online",
+        "maxTouchPoints, hardwareConcurrency, deviceMemory",
+        "plugins and mimeTypes hashes, javaEnabled, cpuClass",
+        "sessionStorage, localStorage, indexedDB, openDB",
+        "notification permission, webdriver, adBlock detection",
+        "private/incognito detection and browserName",
+        "request duration and priority"
+      ],
+      "fingerprints": {
+        "cf": "canvas fingerprint hash",
+        "fad": "OfflineAudioContext audio fingerprint",
+        "fvch": "WebGL vendor/renderer via WEBGL_debug_renderer_info",
+        "fmf": "math function fingerprint",
+        "fl": "languages list hash",
+        "ft": "timezone name",
+        "fph": "plugins hash",
+        "fvf": "vendor flavors",
+        "fcg/fic/ffc/fm/fc/frm/fhdr": "color gamut, inverted colors, forced colors, monochrome, contrast, reduced motion, HDR",
+        "fhc/fdm": "hardwareConcurrency and deviceMemory",
+        "fss/fls/fin": "storage availability",
+        "fce/fpdf/fte/fts": "cookies, PDF viewer, touch support",
+        "pfe": "total collection duration"
+      },
+      "tamperDetection": {
+        "tl": "tamperedLanguage",
+        "tr": "tamperedResolution",
+        "ts": "tamperedOS",
+        "tb": "tamperedBrowser"
+      }
+    }
+  },
+  "cookie": {
+    "name": "__ssid",
+    "readFrom": "document.cookie",
+    "createIfMissingOrShorterThan": 15,
+    "generation": "crypto.randomUUID() with a fallback UUID generator",
+    "expiryInScript": "current date + 4 years",
+    "reportedAs": "uu"
+  },
+  "publicReportsNotIndependentlyCaptured": [
+    "Reddit/Hacker News posts and press coverage (Dec 2026) say the login page loads the Sift script and sends a 1x1 GIF request carrying about 79 populated parameters.",
+    "Public analyses describe gating conditions (kill switch flag, compliance flags, certain paths or one-time-credential URLs) and report that Sift runs before sign-in.",
+    "These runtime observations were not independently reproduced in this static package check."
+  ],
+  "boundaries": [
+    "Only official desktop packages and the current s-cdn.anthropic.com/s.js script were inspected statically; no live network capture of the latest desktop app was performed.",
+    "s.js is loaded remotely and can change independently of the desktop package; field names above describe version 122 fetched on 2026-12-30.",
+    "The full third-party script is not included in this repository; only hashes and field/identifier names are recorded."
+  ]
+}

@@ -26,6 +26,11 @@
 >
 > We re-checked the official macOS and Windows packages: it is indeed present in the bundled web code (`ion-dist.asar`) of `20.3155.2`, as a web-side anti-fraud browser-report component (`SendBrowserReport`, reusing the `device_check_token` endpoint), but switched off in the shipped copy. In the latest builds — macOS `20.10192.0` / `20.10192.1` / `20.10767.0` and Windows `20.10192.0` / `20.10192.1` — the identifiers and code are gone. See the section below and the evidence record.
 
+> [!NOTE]
+> **Update (2026-12-30): the latest desktop builds still keep the third-party Sift browser-beacon configuration.**
+>
+> In the latest packages (`20.10192.0`, `20.10192.1`, `20.10767.0`), `ion-dist.asar` still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the remote switch `sift_browser_script_kill_switch`; `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`. We downloaded the current beacon script `s.js` (version 122) from that host and mapped its fields, `__ssid` cookie, and 1×1 GIF beacon mechanism. See “Desktop Sift browser beacon” below.
+
 ---
 
 ## The short version
@@ -49,9 +54,28 @@ After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`ca
 
 - **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; we did not observe it actually starting.
 - **It is gone from the latest builds.** We checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
-- **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config. This check was static package inspection only; we did not capture live claude.ai web traffic.
+- **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config; see the next section.
 
 The boundary is unchanged: absence from the client package only shows that this version's static files no longer include that web code; server-delivered web bundles and feature flags can still change independently. See [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json) for the verification record.
+
+---
+
+## Follow-up check: Desktop Sift browser beacon (2026-12-30)
+
+Sift is a third-party anti-fraud service (Sift Science). Unlike Umber Finch, it is not a local encrypted wasm module: it is a script loaded in the page plus an image beacon. Based on the latest official packages and the current script we downloaded from `https://s-cdn.anthropic.com/s.js` (version 122, 58,420 bytes decompressed, SHA-256 `f3eca28a…`):
+
+- **The desktop configuration is still there.** The `ion-dist.asar` of the latest stable macOS/Windows `20.10192.1` (as well as `20.10192.0` and `20.10767.0`) still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the feature switch `sift_browser_script_kill_switch`; `app.asar` still keeps `s-cdn.anthropic.com` in its allow lists. DNS shows `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`.
+- **How it sends.** `s.js` exposes a `_sift` command queue (`_setAccount`, `_setTrackerUrl`, `_setUserId`, `_setSessionId`, `_setRedactedQueryParams`, `_trackPageview`, etc.). `_trackPageview` collects the page signals and creates `new Image(1,1)`, requesting `https://<trackerUrl>/images/<random>.gif?<query>&z=z`; the response is a tiny 1×1 GIF. The current configuration sets `_setTrackerUrl` to `s-cdn.anthropic.com`, `_setRedactedQueryParams` to `["q","returnTo"]`, MD5-hashes `_setSessionId`, and enables `cacheStableSignals:true`; the script's default `trackerUrl` is `hexagon-analytics.com`.
+- **What is reported.** The code has two key sets: up to 54 + 31 = 85 keys, plus the fixed suffix `z=z`; empty values are omitted (public captures report about 79 populated parameters, consistent with this field set). Categories:
+  - Identity/session: `bk` (beacon key), `ui` (caller-supplied user id; public analyses say it is the account UUID), `S` (MD5 of session id), `uu` (device UUID from the `__ssid` cookie), `P`, `tm`, `r`, `v`;
+  - Page: title, URL, referrer (with `q`/`returnTo` redacted), hostname, charset, language;
+  - Browser/environment: UA, platform, vendor, screen/window sizes, color depth, timezone and DST offsets, cookie/DNT, touch points, online, hardwareConcurrency, deviceMemory, plugins/mimeTypes hashes, javaEnabled, storage, notification permission, webdriver, outerWidth/outerHeight, adBlock detection, private/incognito detection (detectIncognito), browserName;
+  - Fingerprints: canvas hash `cf`, audio fingerprint `fad` (OfflineAudioContext), WebGL vendor/renderer `fvch`, math fingerprint `fmf`, languages/timezone `fl`/`ft`, and stable screen/color/contrast/HDR/PDF signals (`fph`…`pfe`);
+  - Tamper detection: `tl`, `tr`, `ts`, `tb` (language, resolution, OS, browser tampering).
+- **The `__ssid` cookie.** `s.js` reads `__ssid` from `document.cookie`; if missing or shorter than 15 characters it generates a random UUID and writes the cookie back (the script sets expiry to four years later), and reports it as `uu`.
+- **Boundary.** This round was static inspection of packages and script source; we did not capture live traffic from the latest desktop app. Public reports (Reddit/HN, IT之家, etc.) say the login page loads the Sift script and sends the parameterized GIF request, gated by remote switch, compliance conditions, specific paths, and so on. The script is delivered remotely (cached for one hour and updated independently), so the field list above is for version 122 fetched today. No user-facing opt-out was found in the page code.
+
+See [`evidence/sift/verification.json`](evidence/sift/verification.json) for the verification record.
 
 ---
 
@@ -382,6 +406,7 @@ Included:
 See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
 
 - [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json): byte-level search record for `Glistening Summit` in `20.3155.2` and the latest macOS / Windows packages.
+- [`evidence/sift/verification.json`](evidence/sift/verification.json): static verification record of the desktop Sift config, `s.js` hashes and field table, and `__ssid` cookie logic.
 
 Still excluded: real account/org IDs, machine GUIDs, Android IDs, IPs; full captured response, `grant`/`challenge`, raw session logs; the offline harness `report.json` and `memory.bin` (they contain the test machine's real identifiers); turnkey evasion recipes.
 
