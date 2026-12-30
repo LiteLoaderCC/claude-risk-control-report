@@ -1,0 +1,193 @@
+{
+  "updatedOn": "2026-12-30",
+  "subject": {
+    "name": "Glistening Summit",
+    "flag": "cai_glistening_summit",
+    "component": "unnamed_glistening_summit -> SendBrowserReport",
+    "layer": "bundled claude.ai web code (ion-dist.asar)"
+  },
+  "summary": "Present in the bundled web code of 20.3155.2 but switched off in the shipped copy; no matching identifiers or code were found in the newest macOS and Windows packages (20.10192.0, 20.10192.1, 20.10767.0).",
+  "presentIn": {
+    "version": "20.3155.2",
+    "platform": "macOS arm64",
+    "sourceUrl": "https://downloads.claude.ai/releases/darwin/arm64/20.3155.2/Claude-1847149e60d3b83cb48e04053a2fc80581d4eea5.dmg",
+    "dmgBytes": 279048383,
+    "bundledCopyDisabled": true,
+    "appAsar": {
+      "bytes": 157901298,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "SendBrowserReport": 0,
+        "browser_report": 0,
+        "device_check_token": 0,
+        "Anti-fraud control": 0
+      },
+      "note": "The module is not in the native app.asar. The 5 glistening matches and 4 summit matches there belong to unrelated telemetry/UI code (for example the glistening_galaxy composer field and UI components)."
+    },
+    "ionDistAsar": {
+      "bytes": 186141369,
+      "counts": {
+        "cai_glistening_summit": 8,
+        "glistening_summit": 9,
+        "SendBrowserReport": 2,
+        "browser_report": 6,
+        "device_check_token": 1,
+        "cai_glistening_summit.next": 1,
+        "Anti-fraud control": 1,
+        "WEBGL_debug_renderer_info": 3,
+        "UNMASKED_VENDOR_WEBGL": 1,
+        "Sample text 1.0": 1,
+        "hardwareConcurrency": 11,
+        "deviceMemory": 14,
+        "maxTouchPoints": 100
+      }
+    },
+    "codeDetails": {
+      "entry": "var p7=WR({id:\"unnamed_glistening_summit\",...,load:()=>...},e=>e.SendBrowserReport); function PN(){let e=x3(\"cai_glistening_summit\"),t=C0(e),...}",
+      "storageKeys": [
+        "cai_glistening_summit.next",
+        "cai_glistening_summit.last"
+      ],
+      "requestActions": [
+        "browser_report: ask",
+        "browser_report: send"
+      ],
+      "endpointString": "/api/organizations/{org}/device_check_token",
+      "collectorSignals": [
+        "navigator userAgent/appVersion/platform/vendor/language/languages/webdriver/hardwareConcurrency/deviceMemory/maxTouchPoints and related browser properties",
+        "WebGL WEBGL_debug_renderer_info UNMASKED_VENDOR_WEBGL / UNMASKED_RENDERER_WEBGL",
+        "canvas test render (Sample text 1.0) and pixel data"
+      ],
+      "commentFound": "Anti-fraud control for claude.ai sign-in. ...",
+      "disableNote": "In the bundled copy the gating helper C0(e) returns false and mounting requires the cai_glistening_summit flag; no live run was observed."
+    }
+  },
+  "missingFrom": [
+    {
+      "version": "20.10192.0",
+      "platform": "macOS arm64",
+      "sourceUrl": "https://downloads.claude.ai/releases/darwin/arm64/20.10192.0/Claude-35bae62d8dfb7e99f3f7794e6d95be862c94a78d.dmg",
+      "dmgBytes": 286839727,
+      "appAsarBytes": 165770540,
+      "ionDistAsarBytes": 187458669,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "Glistening Summit": 0,
+        "SendBrowserReport": 0,
+        "browser_report": 0,
+        "device_check_token": 0,
+        "cai_glistening_summit.next": 0,
+        "Anti-fraud control": 0
+      },
+      "siftConfigStillPresent": {
+        "sift_browser_script": 1,
+        "siftCdnHost": 2
+      }
+    },
+    {
+      "version": "20.10192.1",
+      "platform": "macOS arm64",
+      "sourceUrl": "https://downloads.claude.ai/releases/darwin/arm64/20.10192.1/Claude-b81958af7ad0348194b33c2aca8125a96c00cdf9.zip",
+      "appAsarBytes": 165800881,
+      "ionDistAsarBytes": 187623066,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "Glistening Summit": 0,
+        "SendBrowserReport": 0,
+        "browser_report": 0,
+        "device_check_token": 0,
+        "cai_glistening_summit.next": 0,
+        "Anti-fraud control": 0
+      },
+      "siftConfigStillPresent": {
+        "sift_browser_script": 1,
+        "siftCdnHost": 2
+      }
+    },
+    {
+      "version": "20.10767.0",
+      "platform": "macOS arm64 (latest channel)",
+      "sourceUrl": "https://downloads.claude.ai/releases-latest/darwin/anchor/20.10767.0/Claude-8d2411f866b2793b169ba27a5971288aac69d655.zip",
+      "packageBytes": 301790583,
+      "packageSha256": "4c4b1c22a684ef397a4a85378f2c9149e04cbc3d376bc9c2117f40ed20247146",
+      "appAsarBytes": 166597752,
+      "ionDistAsarBytes": 187751728,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "Glistening Summit": 0,
+        "SendBrowserReport": 0,
+        "browser_report": 0,
+        "device_check_token": 0,
+        "cai_glistening_summit.next": 0,
+        "Anti-fraud control": 0
+      },
+      "siftConfigStillPresent": {
+        "sift_browser_script": 1,
+        "siftCdnHost": 2
+      }
+    },
+    {
+      "version": "20.10192.0",
+      "platform": "Windows x64",
+      "sourceUrl": "https://downloads.claude.ai/releases/win32/x64/20.10192.0/Claude-35bae62d8dfb7e99f3f7794e6d95be862c94a78d.exe",
+      "installerBytes": 291454624,
+      "appAsarBytes": 163693401,
+      "ionDistAsarBytes": 187458669,
+      "claudeExeBytes": 251089232,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "Glistening Summit": 0
+      },
+      "note": "The ion-dist.asar size matches the macOS 20.10192.0 build; SendBrowserReport/browser_report/device_check_token were likewise absent on that build. No nupkg path names contain glistening or summit."
+    },
+    {
+      "version": "20.10192.1",
+      "platform": "Windows x64",
+      "sourceUrl": "https://downloads.claude.ai/releases/win32/x64/AnthropicClaude-20.10192.1-full.nupkg",
+      "nupkgBytes": 290622625,
+      "nupkgSha256": "575772716447582822b7705f81aef814eea9a8a32a7dae6570dcf4b9be3ff778",
+      "appAsarBytes": 163723742,
+      "ionDistAsarBytes": 187623066,
+      "claudeExeBytes": 251089232,
+      "counts": {
+        "cai_glistening_summit": 0,
+        "glistening_summit": 0,
+        "Glistening Summit": 0,
+        "SendBrowserReport": 0,
+        "browser_report": 0,
+        "device_check_token": 0,
+        "cai_glistening_summit.next": 0,
+        "Anti-fraud control": 0
+      },
+      "siftConfigStillPresent": {
+        "sift_browser_script": 1,
+        "siftCdnHost": 2
+      }
+    }
+  ],
+  "unrelatedFeatureFlagsFoundInLatestPackages": [
+    "cai_breezy_summit",
+    "cai_glistening_boot",
+    "cai_glistening_flame",
+    "cai_glistening_galaxy",
+    "cai_glistening_moon",
+    "cai_glistening_sky",
+    "cai_glistening_spindle",
+    "cai_velvety_summit"
+  ],
+  "unrelatedNotes": [
+    "The newest ion-dist.asar files still contain randomly named feature flags with glistening/summit words, but none is the Glistening Summit device-check module. For example cai_glistening_boot gates download filename handling, cai_glistening_spindle gates a settings section, cai_glistening_flame gates an error fallback, cai_breezy_summit gates cross-tab sync/listing behavior, and cai_velvety_summit gates a connector surface.",
+    "app.asar still contains the glistening_galaxy composer telemetry field (and glisteningGalaxy validation) and unrelated UI strings such as glistening_coral_card and the analytics route glistening-sunbeam.",
+    "The third-party Sift configuration (sift_browser_script, siftCdnHost) remains in the newest ion-dist.asar files inspected."
+  ],
+  "boundaries": [
+    "Only official client packages were inspected statically: macOS DMG/ZIP and Windows exe/nupkg. Live claude.ai web traffic was not captured, and the server can serve a different web bundle or feature-flag configuration at runtime.",
+    "Absence from the client package only shows that this version's bundled files no longer contain this web code; it does not by itself prove that claude.ai or server-side systems do not use other checks.",
+    "All downloaded packages and extraction directories were removed after the checks."
+  ]
+}

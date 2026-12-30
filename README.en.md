@@ -21,6 +21,11 @@
 >
 > Other reporting channels (telemetry, crash reports, etc.) were not re-audited. The investigation below is kept as the record for `19.39161.4` / `20.3155.1`.
 
+> [!NOTE]
+> **Update (2026-12-30): on the recently discussed `Glistening Summit` (`cai_glistening_summit`).**
+>
+> We re-checked the official macOS and Windows packages: it is indeed present in the bundled web code (`ion-dist.asar`) of `20.3155.2`, as a web-side anti-fraud browser-report component (`SendBrowserReport`, reusing the `device_check_token` endpoint), but switched off in the shipped copy. In the latest builds — macOS `20.10192.0` / `20.10192.1` / `20.10767.0` and Windows `20.10192.0` / `20.10192.1` — the identifiers and code are gone. See the section below and the evidence record.
+
 ---
 
 ## The short version
@@ -35,6 +40,18 @@
 <p align="center">
   <img src="docs/images/three-platforms.svg" alt="Overview of what Desktop, CLI, and Android report">
 </p>
+
+---
+
+## Follow-up check: Glistening Summit (2026-12-30)
+
+After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`cai_glistening_summit`). We tore down the official packages again, and the findings split into two parts:
+
+- **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; we did not observe it actually starting.
+- **It is gone from the latest builds.** We checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
+- **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config. This check was static package inspection only; we did not capture live claude.ai web traffic.
+
+The boundary is unchanged: absence from the client package only shows that this version's static files no longer include that web code; server-delivered web bundles and feature flags can still change independently. See [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json) for the verification record.
 
 ---
 
@@ -363,6 +380,8 @@ Included:
 - `20.3155.2/verification.json`: byte-level record showing that the latest stable release (macOS arm64 and Windows x64) no longer contains `umber-finch` (there is no payload to include for that version).
 
 See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
+
+- [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json): byte-level search record for `Glistening Summit` in `20.3155.2` and the latest macOS / Windows packages.
 
 Still excluded: real account/org IDs, machine GUIDs, Android IDs, IPs; full captured response, `grant`/`challenge`, raw session logs; the offline harness `report.json` and `memory.bin` (they contain the test machine's real identifiers); turnkey evasion recipes.
 

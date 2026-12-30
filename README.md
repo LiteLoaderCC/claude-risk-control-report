@@ -21,6 +21,11 @@
 >
 > 其他上报通道（遥测、崩溃上报等）是否也有调整，不在这次复核范围内。下面的调查原文保留，作为 `19.39161.4` / `20.3155.1` 时期的记录。
 
+> [!NOTE]
+> **后续更新（2026-12-30）：关于最近流传的 `Glistening Summit`（`cai_glistening_summit`）。**
+>
+> 我们复核了官方 macOS 与 Windows 安装包：它在 `20.3155.2` 的随包网页代码（`ion-dist.asar`）里确实存在，是网页侧的防欺诈浏览器上报组件（`SendBrowserReport`，复用 `device_check_token` 接口），但在随包副本中默认关闭；在最新版 macOS `20.10192.0` / `20.10192.1` / `20.10767.0` 与 Windows `20.10192.0` / `20.10192.1` 中，相关标识和代码已全部消失。详见下文“后续核查”和证据记录。
+
 ---
 
 ## 三分钟看完
@@ -37,6 +42,18 @@
 <p align="center">
   <img src="docs/images/three-platforms.svg" alt="桌面端、CLI 与 Android 的上报内容概览">
 </p>
+
+---
+
+## 后续核查：Glistening Summit（2026-12-30）
+
+在 `umber-finch` 被移除之后，外网又发现了另一个名字：`Glistening Summit`（`cai_glistening_summit`）。我们重新拆了官方安装包，结论分成两部分：
+
+- **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我们没有观察到它实际启动。
+- **最新版里已经没有它了。** 我们检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
+- **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；本次只做了安装包静态检查，没有对线上 claude.ai 网页抓包。
+
+边界不变：客户端包里没有，只能说明这个版本的静态文件不再包含这段网页代码；服务端下发的网页包和功能开关仍可能独立变化。复核记录见 [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)。
 
 ---
 
@@ -450,6 +467,8 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - `20.3155.2/verification.json`：最新稳定版（macOS arm64 与 Windows x64）已移除 `umber-finch` 的逐字节复核记录（该版本没有加密载荷可收录）。
 
 对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
+
+- [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)：`Glistening Summit` 在 `20.3155.2` 与最新版 macOS / Windows 包中的逐字节检索记录。
 
 依然没有放进这个仓库的：
 
