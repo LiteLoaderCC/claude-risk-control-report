@@ -29,7 +29,117 @@
 > [!NOTE]
 > **后续更新（2026-12-30）：最新版桌面端仍保留第三方 Sift 浏览器信标配置。**
 >
-> 在 `20.10192.0`、`20.10192.1`、`20.10767.0` 等最新包中，`ion-dist.asar` 仍有 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 与远程开关 `sift_browser_script_kill_switch`；`s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。我从该地址下载了当前信标脚本 `s.js`（版本 122），逐项整理了它的上报字段、`__ssid` cookie 和 1×1 GIF 信标机制，见下文“桌面端 Sift 浏览器信标”。
+> 在 `20.10192.0`、`20.10192.1`、`20.10767.0` 等最新包中，`ion-dist.asar` 仍有 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 与远程开关 `sift_browser_script_kill_switch`；`s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。我从该地址下载了当前信标脚本 `s.js`（版本 122），并在 macOS `20.10192.1`（1p 登录模式）上抓到登录页和登录后的两次 1×1 GIF 信标（77 / 79 个参数）。下文整理了脚本加载与上报时机、字段清单、`__ssid` cookie 机制，以及返回 1×1 GIF 的目的，见“桌面端 Sift 浏览器信标”。
+
+---
+
+## 后续核查：桌面端 Sift 浏览器信标（2026-12-30）
+
+Sift（Sift Science）是第三方反欺诈服务。与本地加密的 Umber Finch 不同，它由网页中加载的脚本和 1×1 GIF 信标组成，不依赖本地 wasm。以下内容基于最新官方安装包、从 `https://s-cdn.anthropic.com/s.js` 下载的脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），以及 2026-12-30 在 macOS `20.10192.1`（1p 登录模式）上的实机抓包。
+
+<p align="center">
+  <img src="docs/images/sift-beacon-flow.png" alt="Claude 桌面端 Sift 浏览器信标链路" width="860">
+</p>
+<p align="center"><sub>Sift 在 Claude 页面中的加载、采集与 1×1 GIF 上报链路</sub></p>
+
+### 配置与脚本
+
+最新稳定版 macOS/Windows `20.10192.1`（以及 `20.10192.0`、`20.10767.0`）的 `ion-dist.asar` 中仍保留以下配置，`app.asar` 也保留 `s-cdn.anthropic.com` 的允许列表：
+
+| 配置项 | 值 |
+| --- | --- |
+| `siftBeaconKey` | `99dfa2e716` |
+| `siftCdnHost` | `s-cdn.anthropic.com` |
+| 远程开关 | `sift_browser_script_kill_switch` |
+| DNS CNAME | `b-0.hexagon-cdn.com` |
+
+`s.js` 暴露 `_sift` 命令队列，包含 `_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等命令。`_trackPageview` 在采集本页信号后创建 `new Image(1,1)`，请求 `https://<trackerUrl>/images/<random>.gif?<query>&z=z`，返回一张几十字节的 1×1 GIF。
+
+当前页面配置：
+
+- `_setTrackerUrl`：`s-cdn.anthropic.com`（脚本默认 `hexagon-analytics.com`）
+- `_setRedactedQueryParams`：`["q","returnTo"]`
+- `_setSessionId`：做 MD5 后作为 `S` 上报
+- `cacheStableSignals`：`true`
+
+实机抓包中，页面实际从 `https://s-cdn.anthropic.com/js/s-122.js` 加载脚本：首屏返回 200，后续页面返回 304 使用缓存，内容与 `s.js` 同为 v122。
+
+### 上报时机与链路
+
+抓包环境为 macOS `20.10192.1`、1p 登录模式，使用 Network Inspector 记录。完整链路为：页面资源 `sift-B8VeVO8D.js` → `s-cdn.anthropic.com/js/s-122.js` → 1×1 GIF 信标。
+
+| 时间 | 请求 | 说明 |
+| --- | --- | --- |
+| 12:19:46.900 | `assets-proxy.anthropic.com/.../sift-B8VeVO8D.js` | 200，Claude 网页侧的 Sift 包装与配置 |
+| 12:19:47.305 | `s-cdn.anthropic.com/js/s-122.js` | 200，加载 v122 脚本，referer 为 `claude.ai/` |
+| 12:19:48.059 | `s-cdn.anthropic.com/images/423100.gif` | 200，登录页信标，77 个参数 |
+| 12:20:23.678 | `s-cdn.anthropic.com/js/s-122.js` | 304，新页面使用缓存 |
+| 12:20:23.976 | `s-cdn.anthropic.com/images/525691.gif` | 200，登录后新会话页信标，79 个参数 |
+
+两次信标的差异如下：
+
+| 项目 | 登录页 | 登录后的新会话页 |
+| --- | --- | --- |
+| 页面 | `claude.ai/login` | `claude.ai/new`（`rf` 为 `claude.ai/`） |
+| 信标 | `423100.gif` | `525691.gif` |
+| 参数数量 | 77 个，没有 `ui` 和 `rf` | 79 个，新增 `ui`（账户 UUID）和 `rf` |
+| 窗口尺寸 | `ow`/`oh` 600×600 | `ow`/`oh` 1101×1084 |
+| 收集耗时 `pfe` | 12 | 4 |
+
+两次信标中保持一致的部分包括：`uu`、`S`、`bk`、`hc`/`fhc`（14）、`fdm`（32）、`sw`/`sh`/`fsw`/`fsh`（2560×1440）、`cf`、`fad`、`fvch`、`fmf`、`ph`/`fph`、`mh`。其中 `uu` 与登录后的账户 `ui` 不同，`ph` 和 `fph` 在同一张信标里也是两个不同的哈希。
+
+本次抓包中，登录页信标在脚本加载约 0.75 秒后发出，登录后新会话页在脚本缓存命中约 0.3 秒后发出；两次页面切换间隔三分多钟，期间未观察到定时轮询。抓包仅覆盖登录页和登录后的新会话页，其他页面及长期使用场景未测试。
+
+### 上报字段
+
+代码中共有两组键，上限 54 + 31 = 85 个，外加固定尾缀 `z=z`；空值会被省略。实机抓包中，登录页信标包含 77 个参数，登录后新会话页包含 79 个参数。
+
+| 类别 | 字段与内容 |
+| --- | --- |
+| 身份与会话 | `bk`（beacon key）、`ui`（调用方传入的用户 ID，实测为账户 UUID，与 `uu` 不同）、`S`（会话 ID 的 MD5）、`uu`（`__ssid` cookie 中的设备 UUID）、`P`、`tm`、`r`、`v` |
+| 页面 | 标题、URL、来源页 `rf`（按配置抹掉 `q`/`returnTo`）、hostname、字符集、语言 |
+| 浏览器与环境 | UA、platform、vendor、屏幕/窗口尺寸、color depth、时区偏移与夏令时、cookie/DNT、触控点、online、`hardwareConcurrency`、`deviceMemory`、plugins/mimeTypes 哈希、javaEnabled、storage、notification permission、webdriver、`outerWidth`/`outerHeight`、adBlock 检测、无痕/隐私窗口检测、browserName |
+| 指纹 | canvas 哈希 `cf`、音频指纹 `fad`（OfflineAudioContext）、WebGL vendor/renderer `fvch`、数学函数指纹 `fmf`、语言/时区 `fl`/`ft`、屏幕/颜色/对比度/HDR/PDF 等稳定信号（`fph`…`pfe`） |
+| 篡改检测 | `tl`、`tr`、`ts`、`tb`（语言、分辨率、OS、浏览器是否疑似被篡改） |
+
+`__ssid` cookie 的机制如下：`s.js` 从 `document.cookie` 读取 `__ssid`；缺失或长度不足 15 个字符时，生成随机 UUID 写回 cookie（脚本设置为 4 年后过期），并作为 `uu` 字段上报。
+
+### 为什么返回 1×1 GIF
+
+<p align="center">
+  <img src="docs/images/sift-gif-purpose.png" alt="Sift 为什么用 1×1 GIF 做上报" width="860">
+</p>
+<p align="center"><sub>1×1 GIF 图片信标的工程目的，以及它并不等于隐藏上报内容</sub></p>
+
+1×1 GIF 是经典的图片信标（image beacon）实现，主要出于以下工程考虑，而不是为了隐藏上报内容：
+
+- **跨域简单请求，无需 CORS。** 信标从 `claude.ai` 发往 `s-cdn.anthropic.com`。`new Image(1,1)` 发出的图片 GET 不需要 CORS 预检，不需要自定义请求头，也不要求解析响应；所有字段直接放在 URL 查询串中，请求到达 CDN 或服务端即完成上报。
+- **不阻塞页面。** 上报与页面渲染、交互解耦，不需要 `fetch`/XHR 的错误处理和 JSON 解析，不会因响应内容影响页面逻辑。
+- **请求形式低调。** 请求类型为 `image`，域名是静态 CDN `s-cdn.anthropic.com`，路径为 `/images/<random>.gif`，在请求列表中接近普通图片资源，比独立的 JSON API 端点更不显眼。
+- **响应本身只需合法且极小。** 返回几十字节的 1×1 GIF 可以避免浏览器出现图片加载错误或重试；响应头为 `cache-control: private, no-cache, no-cache=Set-Cookie, proxy-revalidate`，避免请求被缓存，确保每次页面访问都能记录到。
+- **没有 Cookie 头的原因。** 信标发往 `s-cdn.anthropic.com`，`.claude.ai` 上的 `__ssid` cookie 不会随请求发送；脚本从 `document.cookie` 读取设备 UUID 后写入 URL 的 `uu` 参数，因此两次信标请求都没有 `Cookie` 请求头。
+
+需要说明的是，这种做法不等于真正隐藏踪迹：请求为明文 GET，referer 为 `claude.ai/`，URL 查询串中的字段和值完整可见，使用 Network Inspector、代理或抓包工具都可以还原全部内容。1×1 GIF 降低了它在普通界面和常规请求列表中的显眼程度，但上报数据本身没有加密，也没有隐写。
+
+### 边界
+
+以上结合了安装包与脚本源码静态检查，以及 2026-12-30 在 macOS `20.10192.1` 1p 登录模式下的实机抓包（脱敏记录见 `evidence/sift/capture-2026-12-30.json`）。抓包覆盖登录页与登录后的新会话页，未覆盖其他页面或长期使用场景。
+
+该脚本受远程开关、合规条件和特定路径影响，且远程下发（缓存 1 小时，内容会随 Sift 更新），字段清单以本次 v122 为准。页面代码中未找到面向用户的关闭开关。
+
+复核记录见 [`evidence/sift/verification.json`](evidence/sift/verification.json)，脱敏抓包见 [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json)。
+
+---
+
+## 后续核查：Glistening Summit（2026-12-30）
+
+在 `umber-finch` 被移除之后，外网又发现了另一个名字：`Glistening Summit`（`cai_glistening_summit`）。我重新拆了官方安装包，结论分成两部分：
+
+- **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我没有观察到它实际启动。
+- **最新版里已经没有它了。** 我检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
+- **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；详见上文“桌面端 Sift 浏览器信标”。
+
+边界不变：客户端包里没有，只能说明这个版本的静态文件不再包含这段网页代码；服务端下发的网页包和功能开关仍可能独立变化。复核记录见 [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)。
 
 ---
 
@@ -47,101 +157,6 @@
 <p align="center">
   <img src="docs/images/three-platforms.svg" alt="桌面端、CLI 与 Android 的上报内容概览">
 </p>
-
----
-
-## 后续核查：Glistening Summit（2026-12-30）
-
-在 `umber-finch` 被移除之后，外网又发现了另一个名字：`Glistening Summit`（`cai_glistening_summit`）。我重新拆了官方安装包，结论分成两部分：
-
-- **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我没有观察到它实际启动。
-- **最新版里已经没有它了。** 我检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
-- **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；详见下一节。
-
-边界不变：客户端包里没有，只能说明这个版本的静态文件不再包含这段网页代码；服务端下发的网页包和功能开关仍可能独立变化。复核记录见 [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)。
-
----
-
-## 后续核查：桌面端 Sift 浏览器信标（2026-12-30）
-
-Umber Finch 滚了，Sift 还赖着。这位第三方反欺诈选手（Sift Science）和本地加密的 wasm 不一样：没有 `.bin`，没有 AES，只有网页里一段脚本 + 一张 1×1 GIF。成本低到让人有点不爽呢 (¬‿¬)
-
-我把官方安装包、从 `https://s-cdn.anthropic.com/s.js` 下载的脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），再加上 macOS `20.10192.1`（1p 登录模式）上的实机抓包拼在一起，拆成下面几块。
-
-### 配置还在，名字也起得挺直白
-
-最新稳定版 macOS/Windows `20.10192.1`（以及 `20.10192.0`、`20.10767.0`）的 `ion-dist.asar` 里，这几样一个没少：
-
-| 配置 | 值 |
-| --- | --- |
-| `siftBeaconKey` | `99dfa2e716` |
-| `siftCdnHost` | `s-cdn.anthropic.com` |
-| 远程开关 | `sift_browser_script_kill_switch` |
-| DNS | `s-cdn.anthropic.com` → `b-0.hexagon-cdn.com` |
-
-`app.asar` 里也留着 `s-cdn.anthropic.com` 的允许列表。看吧，连远程开关都叫 kill switch 了，至少命名很诚实 (￣▽￣)
-
-### 脚本：远程下发，1×1 GIF 交货
-
-`s.js` 暴露了一个 `_sift` 命令队列（`_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等）。`_trackPageview` 采完本页信号后创建一个 `new Image(1,1)`，向 `https://<trackerUrl>/images/<random>.gif?<query>&z=z` 发请求，换回来一张几十字节的 1×1 GIF。
-
-当前配置：
-
-- `_setTrackerUrl`：`s-cdn.anthropic.com`（脚本默认是 `hexagon-analytics.com`）
-- `_setRedactedQueryParams`：`["q","returnTo"]`
-- `_setSessionId`：做 MD5 后上报为 `S`
-- `cacheStableSignals`：`true`
-
-实机抓包里，页面实际是从 `https://s-cdn.anthropic.com/js/s-122.js` 加载脚本的：首屏 200，后续页面 304 走缓存，内容与 `s.js` 同为 v122。版本号直接写在文件名里，更新起来真是毫不遮掩 (・_・;)
-
-### 上报了什么：最多 85 个键，能问的都问了
-
-代码里有两组键，上限 54 + 31 = 85 个，外加固定尾缀 `z=z`；空值会被省掉。实际抓到的登录页信标有 77 个参数，登录后新会话页是 79 个。字段大致这么几类：
-
-| 类别 | 都有啥 |
-| --- | --- |
-| 身份与会话 | `bk`（beacon key）、`ui`（调用方传的用户 ID，实测就是账户 UUID，跟 `uu` 不是同一个）、`S`（会话 ID 的 MD5）、`uu`（`__ssid` cookie 里的设备 UUID）、`P`、`tm`、`r`、`v` |
-| 页面 | 标题、URL、来源页 `rf`（按配置抹掉 `q`/`returnTo`）、hostname、字符集、语言 |
-| 浏览器与环境 | UA、platform、vendor、屏幕/窗口尺寸、color depth、时区偏移与夏令时、cookie/DNT、触控点、online、`hardwareConcurrency`、`deviceMemory`、plugins/mimeTypes 哈希、javaEnabled、storage、notification permission、webdriver、`outerWidth`/`outerHeight`、adBlock 检测、无痕/隐私窗口检测、browserName |
-| 指纹 | canvas 哈希 `cf`、音频指纹 `fad`（OfflineAudioContext）、WebGL vendor/renderer `fvch`、数学函数指纹 `fmf`、语言/时区 `fl`/`ft`、屏幕/颜色/对比度/HDR/PDF 等稳定信号（`fph`…`pfe`） |
-| 篡改检测 | `tl`、`tr`、`ts`、`tb`（语言、分辨率、OS、浏览器是否疑似被篡改） |
-
-顺手还做了篡改检测，生怕别人不老实；结果自己的信标参数比谁都多 (¬‿¬)
-
-### `__ssid`：一张四年的“长期饭票”
-
-`s.js` 从 `document.cookie` 读 `__ssid`。没有，或者长度不足 15，就现场生成一个随机 UUID 写回去（脚本里标的是 4 年后过期），再把它当 `uu` 上报。经典玩法，不新鲜，但很耐用。
-
-### 实机抓包（2026-12-30）：两次信标，同一套指纹
-
-在 macOS `20.10192.1`、1p 登录模式下用 Network Inspector 抓到的链路是：
-
-`页面资源 sift-B8VeVO8D.js` → `s-cdn.anthropic.com/js/s-122.js` → `1×1 GIF 信标`
-
-| | 登录页 | 登录后的新会话页 |
-| --- | --- | --- |
-| 页面 | `claude.ai/login` | `claude.ai/new`（`rf` 为 `claude.ai/`） |
-| 信标 | `423100.gif` | `525691.gif` |
-| 参数 | 77 个，没有 `ui` 和 `rf` | 79 个，多了 `ui`（账户 UUID）和 `rf` |
-| 窗口 | `ow`/`oh` 600×600 | `ow`/`oh` 1101×1084 |
-| 收集耗时 `pfe` | 12 | 4 |
-
-两次完全一致的部分包括：`uu`、`S`、`bk`、`hc`/`fhc`（14）、`fdm`（32）、`sw`/`sh`/`fsw`/`fsh`（2560×1440）、`cf`、`fad`、`fvch`、`fmf`、`ph`/`fph`、`mh`。`uu` 两次相同，而且和账户 `ui` 不是一回事；`ph` 和 `fph` 在同一张信标里就是两个不同的哈希。
-
-还有两个小“惊喜”：
-
-- 两次信标请求都没有 `Cookie` 请求头。`s.js` 是先从 `document.cookie` 读出 `__ssid`，再把设备 UUID 拼进 URL 的 `uu` 参数——想靠拦 Cookie 拦它？人家根本没走那头 (・_・;)
-- 实测 `fdm=32`。这个 Electron/Chromium 版本报的是真实内存容量，以前那句“deviceMemory 最高 8 GB”在这儿直接失效。唔，真就一点不演呗 (￣▽￣)
-
-响应是 1×1 GIF，`cache-control: private, no-cache, no-cache=Set-Cookie, proxy-revalidate`——连缓存都不怎么想留。
-
-### 边界：别把“抓到一次”当成“每次都这样”
-
-以上结合了安装包与脚本源码静态检查，以及 2026-12-30 在 macOS `20.10192.1` 1p 登录模式下的实机抓包（脱敏记录见 `evidence/sift/capture-2026-12-30.json`）。抓包只覆盖登录页和登录后的新会话页，别的页面和长期使用没测。
-
-脚本是远程下发的，缓存 1 小时，内容随 Sift 更新；这份字段清单以我抓到的 v122 为准。它还受远程开关、合规条件和特定路径影响——至少在我这台机器、这次 1p 登录里，它活得好好的。页面代码里没有找到面向用户的关闭开关，想关只能自己动手 (｀・ω・´)
-
-复核记录见 [`evidence/sift/verification.json`](evidence/sift/verification.json)，脱敏抓包见 [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json)。
 
 ---
 

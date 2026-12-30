@@ -29,7 +29,117 @@
 > [!NOTE]
 > **Update (2026-12-30): the latest desktop builds still keep the third-party Sift browser-beacon configuration.**
 >
-> In the latest packages (`20.10192.0`, `20.10192.1`, `20.10767.0`), `ion-dist.asar` still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the remote switch `sift_browser_script_kill_switch`; `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`. I downloaded the current beacon script `s.js` (version 122) from that host and mapped its fields, `__ssid` cookie, and 1×1 GIF beacon mechanism. See “Desktop Sift browser beacon” below.
+> In the latest packages (`20.10192.0`, `20.10192.1`, `20.10767.0`), `ion-dist.asar` still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the remote switch `sift_browser_script_kill_switch`; `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`. I downloaded the current beacon script `s.js` (version 122) from that host and captured two live 1×1 GIF beacons on macOS `20.10192.1` (1p login mode): 77 parameters on the login page and 79 after login. The section below covers script loading and report timing, the field list, the `__ssid` cookie mechanism, and why a 1×1 GIF is returned.
+
+---
+
+## Follow-up check: Desktop Sift browser beacon (2026-12-30)
+
+Sift (Sift Science) is a third-party anti-fraud service. Unlike the encrypted local Umber Finch module, it consists of a script loaded by the web page and a 1×1 GIF beacon, with no local wasm. The findings below are based on the latest official packages, the script downloaded from `https://s-cdn.anthropic.com/s.js` (version 122, 58,420 bytes decompressed, SHA-256 `f3eca28a…`), and a live capture on macOS `20.10192.1` (1p login mode) on 2026-12-30.
+
+<p align="center">
+  <img src="docs/images/sift-beacon-flow.en.png" alt="Claude Desktop Sift browser beacon chain" width="860">
+</p>
+<p align="center"><sub>Sift loading, collection, and 1×1 GIF reporting chain in the Claude page</sub></p>
+
+### Configuration and script
+
+The latest stable macOS/Windows `20.10192.1` (as well as `20.10192.0` and `20.10767.0`) still contains the following in `ion-dist.asar`; `app.asar` also keeps `s-cdn.anthropic.com` in its allow lists:
+
+| Setting | Value |
+| --- | --- |
+| `siftBeaconKey` | `99dfa2e716` |
+| `siftCdnHost` | `s-cdn.anthropic.com` |
+| Remote switch | `sift_browser_script_kill_switch` |
+| DNS CNAME | `b-0.hexagon-cdn.com` |
+
+`s.js` exposes a `_sift` command queue including `_setAccount`, `_setTrackerUrl`, `_setUserId`, `_setSessionId`, `_setRedactedQueryParams`, and `_trackPageview`. After collecting page signals, `_trackPageview` creates `new Image(1,1)` and requests `https://<trackerUrl>/images/<random>.gif?<query>&z=z`, which returns a tiny 1×1 GIF.
+
+Current page configuration:
+
+- `_setTrackerUrl`: `s-cdn.anthropic.com` (script default: `hexagon-analytics.com`)
+- `_setRedactedQueryParams`: `["q","returnTo"]`
+- `_setSessionId`: MD5-hashed and reported as `S`
+- `cacheStableSignals`: `true`
+
+In the live capture, the page actually loaded the script from `https://s-cdn.anthropic.com/js/s-122.js`: 200 on the first load and 304 from cache on later pages, with the same v122 content as `s.js`.
+
+### Timing and chain
+
+The capture was recorded on macOS `20.10192.1` in 1p login mode with Network Inspector. The full chain was: page asset `sift-B8VeVO8D.js` → `s-cdn.anthropic.com/js/s-122.js` → 1×1 GIF beacon.
+
+| Time | Request | Notes |
+| --- | --- | --- |
+| 12:19:46.900 | `assets-proxy.anthropic.com/.../sift-B8VeVO8D.js` | 200, Sift wrapper and config on the Claude page |
+| 12:19:47.305 | `s-cdn.anthropic.com/js/s-122.js` | 200, loads the v122 script, referer `claude.ai/` |
+| 12:19:48.059 | `s-cdn.anthropic.com/images/423100.gif` | 200, login-page beacon, 77 parameters |
+| 12:20:23.678 | `s-cdn.anthropic.com/js/s-122.js` | 304, cache hit on the new page |
+| 12:20:23.976 | `s-cdn.anthropic.com/images/525691.gif` | 200, post-login new-session beacon, 79 parameters |
+
+Differences between the two beacons:
+
+| Item | Login page | New session after login |
+| --- | --- | --- |
+| Page | `claude.ai/login` | `claude.ai/new` (`rf` = `claude.ai/`) |
+| Beacon | `423100.gif` | `525691.gif` |
+| Parameter count | 77, no `ui` or `rf` | 79, adds `ui` (account UUID) and `rf` |
+| Window | `ow`/`oh` 600×600 | `ow`/`oh` 1101×1084 |
+| Collection time `pfe` | 12 | 4 |
+
+Fields identical across both beacons include `uu`, `S`, `bk`, `hc`/`fhc` (14), `fdm` (32), `sw`/`sh`/`fsw`/`fsh` (2560×1440), `cf`, `fad`, `fvch`, `fmf`, `ph`/`fph`, and `mh`. `uu` differs from the account `ui` seen after login, and `ph` and `fph` are two different hashes even within the same beacon.
+
+In this capture, the login-page beacon fired about 0.75 seconds after the script loaded, and the post-login beacon fired about 0.3 seconds after the cached script was revalidated. The two page loads were more than three minutes apart, and no periodic polling was observed during that gap. The capture covers only the login page and a post-login new-session page; other pages and long-term use were not tested.
+
+### Reported fields
+
+The code defines two key sets, up to 54 + 31 = 85 keys, plus the fixed suffix `z=z`; empty values are omitted. The captured login-page beacon carried 77 parameters; the post-login beacon carried 79.
+
+| Category | Fields and content |
+| --- | --- |
+| Identity/session | `bk` (beacon key), `ui` (caller-supplied user ID; the account UUID in the capture, distinct from `uu`), `S` (MD5 of session ID), `uu` (device UUID from the `__ssid` cookie), `P`, `tm`, `r`, `v` |
+| Page | title, URL, referrer `rf` (`q`/`returnTo` redacted per config), hostname, charset, language |
+| Browser/environment | UA, platform, vendor, screen/window sizes, color depth, timezone and DST offsets, cookie/DNT, touch points, online, `hardwareConcurrency`, `deviceMemory`, plugins/mimeTypes hashes, javaEnabled, storage, notification permission, webdriver, `outerWidth`/`outerHeight`, adBlock detection, private/incognito detection, browserName |
+| Fingerprints | canvas hash `cf`, audio fingerprint `fad` (OfflineAudioContext), WebGL vendor/renderer `fvch`, math fingerprint `fmf`, languages/timezone `fl`/`ft`, and stable screen/color/contrast/HDR/PDF signals (`fph`…`pfe`) |
+| Tamper detection | `tl`, `tr`, `ts`, `tb` (language, resolution, OS, browser tampering) |
+
+The `__ssid` cookie works as follows: `s.js` reads `__ssid` from `document.cookie`; if it is missing or shorter than 15 characters, the script generates a random UUID, writes it back (set to expire in four years in the script), and reports it as `uu`.
+
+### Why a 1×1 GIF is returned
+
+<p align="center">
+  <img src="docs/images/sift-gif-purpose.en.png" alt="Why Sift reports with a 1x1 GIF" width="860">
+</p>
+<p align="center"><sub>Why the 1×1 GIF image beacon exists, and why it does not hide the payload</sub></p>
+
+A 1×1 GIF is the classic image-beacon implementation, chosen mainly for engineering reasons rather than to hide the reported content:
+
+- **Cross-origin simple request, no CORS.** The beacon goes from `claude.ai` to `s-cdn.anthropic.com`. A GET triggered by `new Image(1,1)` needs no CORS preflight, no custom headers, and no response parsing; all fields are placed directly in the URL query string, and the report is complete once the request reaches the CDN or server.
+- **Non-blocking.** Reporting is decoupled from page rendering and interaction; it needs no `fetch`/XHR error handling or JSON parsing and cannot affect page logic through its response.
+- **Low-profile request shape.** The request type is `image`, the host is a static CDN `s-cdn.anthropic.com`, and the path is `/images/<random>.gif`, blending in with ordinary image resources and standing out less than a dedicated JSON API endpoint.
+- **The response only has to be valid and tiny.** A tiny 1×1 GIF avoids broken-image errors or retries; the response carries `cache-control: private, no-cache, no-cache=Set-Cookie, proxy-revalidate`, preventing caching so each page visit can be recorded.
+- **Why there is no Cookie header.** The beacon targets `s-cdn.anthropic.com`, so the `__ssid` cookie on `.claude.ai` is not sent with the request; the script reads the device UUID from `document.cookie` and puts it in the URL `uu` parameter instead. This is why both beacon requests had no `Cookie` header.
+
+This does not make the traffic truly stealthy: the request is a plaintext GET, the referer is `claude.ai/`, and the URL query fields and values are fully visible; Network Inspector, a proxy, or a packet capture can reconstruct all of it. The 1×1 GIF reduces how conspicuous the beacon looks in ordinary UI and request lists, but the payload itself is neither encrypted nor steganographic.
+
+### Boundary
+
+The above combines static inspection of packages and script source with the live capture on macOS `20.10192.1` in 1p login mode on 2026-12-30 (sanitized record: `evidence/sift/capture-2026-12-30.json`). The capture covers the login page and a post-login new-session page, not other pages or long-term use.
+
+The script is gated by remote switch, compliance conditions, and specific paths, and is delivered remotely (cached for one hour and updated independently); the field list is for version 122 fetched during this check. No user-facing opt-out was found in the page code.
+
+See [`evidence/sift/verification.json`](evidence/sift/verification.json) and [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json) for the verification record and sanitized capture.
+
+---
+
+## Follow-up check: Glistening Summit (2026-12-30)
+
+After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`cai_glistening_summit`). I tore down the official packages again, and the findings split into two parts:
+
+- **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; I did not observe it actually starting.
+- **It is gone from the latest builds.** I checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
+- **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config; see the Sift section above.
+
+The boundary is unchanged: absence from the client package only shows that this version's static files no longer include that web code; server-delivered web bundles and feature flags can still change independently. See [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json) for the verification record.
 
 ---
 
@@ -45,101 +155,6 @@
 <p align="center">
   <img src="docs/images/three-platforms.svg" alt="Overview of what Desktop, CLI, and Android report">
 </p>
-
----
-
-## Follow-up check: Glistening Summit (2026-12-30)
-
-After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`cai_glistening_summit`). I tore down the official packages again, and the findings split into two parts:
-
-- **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; I did not observe it actually starting.
-- **It is gone from the latest builds.** I checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
-- **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config; see the next section.
-
-The boundary is unchanged: absence from the client package only shows that this version's static files no longer include that web code; server-delivered web bundles and feature flags can still change independently. See [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json) for the verification record.
-
----
-
-## Follow-up check: Desktop Sift browser beacon (2026-12-30)
-
-Umber Finch is gone; Sift is still hanging around. This third-party anti-fraud service (Sift Science) plays a different game from the encrypted local wasm: no `.bin`, no AES, just a web script plus a 1×1 GIF. Annoyingly cheap, isn't it? (¬‿¬)
-
-I put together the official packages, the script I downloaded from `https://s-cdn.anthropic.com/s.js` (version 122, 58,420 bytes decompressed, SHA-256 `f3eca28a…`), and a live capture on macOS `20.10192.1` (1p login mode). Here is how it breaks down.
-
-### The config is still there, with refreshingly honest names
-
-The latest stable macOS/Windows `20.10192.1` (plus `20.10192.0` and `20.10767.0`) still carries all of this in `ion-dist.asar`:
-
-| Setting | Value |
-| --- | --- |
-| `siftBeaconKey` | `99dfa2e716` |
-| `siftCdnHost` | `s-cdn.anthropic.com` |
-| Remote switch | `sift_browser_script_kill_switch` |
-| DNS | `s-cdn.anthropic.com` → `b-0.hexagon-cdn.com` |
-
-`app.asar` still keeps `s-cdn.anthropic.com` in its allow lists too. At least the remote switch calls itself a kill switch — credit where it's due (￣▽￣)
-
-### The script: delivered remotely, 1×1 GIF on delivery
-
-`s.js` exposes a `_sift` command queue (`_setAccount`, `_setTrackerUrl`, `_setUserId`, `_setSessionId`, `_setRedactedQueryParams`, `_trackPageview`, etc.). `_trackPageview` collects the page signals, creates `new Image(1,1)`, and requests `https://<trackerUrl>/images/<random>.gif?<query>&z=z`, getting back a tiny 1×1 GIF.
-
-Current config:
-
-- `_setTrackerUrl`: `s-cdn.anthropic.com` (script default: `hexagon-analytics.com`)
-- `_setRedactedQueryParams`: `["q","returnTo"]`
-- `_setSessionId`: MD5-hashed and sent as `S`
-- `cacheStableSignals`: `true`
-
-In the live capture, the page actually loaded `https://s-cdn.anthropic.com/js/s-122.js`: 200 on the first load, 304 from cache on later pages, same v122 content as `s.js`. Putting the version right in the filename — subtle, isn't it? (・_・;)
-
-### What is reported: up to 85 keys, basically everything it can ask
-
-The code has two key sets, up to 54 + 31 = 85 keys plus the fixed suffix `z=z`; empty values are omitted. The login-page beacon carried 77 parameters; the post-login session page carried 79.
-
-| Category | What is in it |
-| --- | --- |
-| Identity/session | `bk` (beacon key), `ui` (caller-supplied user ID; the account UUID in the capture, distinct from `uu`), `S` (MD5 of session ID), `uu` (device UUID from `__ssid`), `P`, `tm`, `r`, `v` |
-| Page | title, URL, referrer `rf` (`q`/`returnTo` redacted per config), hostname, charset, language |
-| Browser/environment | UA, platform, vendor, screen/window sizes, color depth, timezone and DST offsets, cookie/DNT, touch points, online, `hardwareConcurrency`, `deviceMemory`, plugins/mimeTypes hashes, javaEnabled, storage, notification permission, webdriver, `outerWidth`/`outerHeight`, adBlock detection, private/incognito detection, browserName |
-| Fingerprints | canvas hash `cf`, audio fingerprint `fad` (OfflineAudioContext), WebGL vendor/renderer `fvch`, math fingerprint `fmf`, languages/timezone `fl`/`ft`, and stable screen/color/contrast/HDR/PDF signals (`fph`…`pfe`) |
-| Tamper detection | `tl`, `tr`, `ts`, `tb` (language, resolution, OS, browser tampering) |
-
-It even runs tamper detection, just in case something is lying — while its own beacon is louder than everyone else's (¬‿¬)
-
-### `__ssid`: a four-year meal ticket
-
-`s.js` reads `__ssid` from `document.cookie`. If it is missing or shorter than 15 characters, the script generates a random UUID, writes it back (four years in the script's own words), and reports it as `uu`. Classic, not original, but durable.
-
-### Live capture (2026-12-30): two beacons, same fingerprint
-
-Chain recorded by Network Inspector on macOS `20.10192.1` in 1p login mode:
-
-`page asset sift-B8VeVO8D.js` → `s-cdn.anthropic.com/js/s-122.js` → `1×1 GIF beacon`
-
-| | Login page | New session after login |
-| --- | --- | --- |
-| Page | `claude.ai/login` | `claude.ai/new` (`rf` = `claude.ai/`) |
-| Beacon | `423100.gif` | `525691.gif` |
-| Parameters | 77, no `ui` or `rf` | 79, adds `ui` (account UUID) and `rf` |
-| Window | `ow`/`oh` 600×600 | `ow`/`oh` 1101×1084 |
-| Collection time `pfe` | 12 | 4 |
-
-Identical across both: `uu`, `S`, `bk`, `hc`/`fhc` (14), `fdm` (32), `sw`/`sh`/`fsw`/`fsh` (2560×1440), `cf`, `fad`, `fvch`, `fmf`, `ph`/`fph`, `mh`. `uu` stayed the same and differed from account `ui`; `ph` and `fph` are two different hashes even in the same beacon.
-
-Two more "nice" surprises:
-
-- Neither beacon request carried a `Cookie` header. `s.js` reads `__ssid` from `document.cookie`, then puts the device UUID into the URL parameter `uu` — blocking `Cookie` headers does nothing (・_・;)
-- `fdm=32` was observed. This Electron/Chromium build reports the actual memory size, so the old "deviceMemory caps at 8 GB" line does not apply here. Not even trying to look subtle, huh (￣▽￣)
-
-The response is a 1×1 GIF with `cache-control: private, no-cache, no-cache=Set-Cookie, proxy-revalidate`.
-
-### Boundary: one capture is not every page
-
-Static package and script inspection plus the live capture on macOS `20.10192.1` in 1p login mode on 2026-12-30 (sanitized record: `evidence/sift/capture-2026-12-30.json`). The capture covers only the login page and a new session page; other pages and long-term use were not captured.
-
-The script is delivered remotely, cached for an hour, and updated independently, so the field list is for version 122 fetched that day. It is also gated by remote switch, compliance conditions, and specific paths — on my machine, in this 1p login session, it was very much alive. No user-facing opt-out was found in the page code; disable it yourself if you care (｀・ω・´)
-
-See [`evidence/sift/verification.json`](evidence/sift/verification.json) and [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json) for the verification record and sanitized capture.
 
 ---
 
