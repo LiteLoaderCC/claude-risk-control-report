@@ -64,20 +64,21 @@
 
 ## 后续核查：桌面端 Sift 浏览器信标（2026-12-30）
 
-Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同：不是本地加密 wasm，而是网页里加载的一段脚本 + 图片信标。结合最新官方安装包与我们从 `https://s-cdn.anthropic.com/s.js` 下载的当前脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），整理如下。
+Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同：不是本地加密 wasm，而是网页里加载的一段脚本 + 图片信标。结合最新官方安装包、我们从 `https://s-cdn.anthropic.com/s.js` 下载的当前脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），以及在 macOS `20.10192.1`（1p 登录模式）上做的实机抓包，整理如下。
 
 - **桌面端配置仍在。** 最新稳定版 macOS/Windows `20.10192.1`（以及 `20.10192.0`、`20.10767.0`）的 `ion-dist.asar` 中仍包含 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 和功能开关 `sift_browser_script_kill_switch`；`app.asar` 也保留 `s-cdn.anthropic.com` 的允许列表。DNS 查询显示 `s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。
-- **脚本怎么发。** `s.js` 暴露 `_sift` 命令队列（`_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等）。`_trackPageview` 采集本页信号后创建 `new Image(1,1)`，请求 `https://<trackerUrl>/images/<random>.gif?<query>&z=z`，返回的是一张几十字节的 1×1 GIF。当前配置把 `_setTrackerUrl` 设为 `s-cdn.anthropic.com`，`_setRedactedQueryParams` 为 `["q","returnTo"]`，`_setSessionId` 的值会做 MD5，并启用 `cacheStableSignals:true`；脚本默认 `trackerUrl` 是 `hexagon-analytics.com`。
-- **上报了什么。** 代码里有两组键，上限 54 + 31 = 85 个，外加固定尾缀 `z=z`；空值会被省略（外部公开抓包称实际约 79 个非空参数，和这里的字段集合量级一致）。字段大致分为：
-  - 身份与会话：`bk`（beacon key）、`ui`（调用方传入的用户 ID，公开分析称是账户 UUID）、`S`（会话 ID 的 MD5）、`uu`（`__ssid` cookie 里的设备 UUID）、`P`、`tm`、`r`、`v`；
+- **脚本怎么发。** `s.js` 暴露 `_sift` 命令队列（`_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等）。`_trackPageview` 采集本页信号后创建 `new Image(1,1)`，请求 `https://<trackerUrl>/images/<random>.gif?<query>&z=z`，返回的是一张几十字节的 1×1 GIF。当前配置把 `_setTrackerUrl` 设为 `s-cdn.anthropic.com`，`_setRedactedQueryParams` 为 `["q","returnTo"]`，`_setSessionId` 的值会做 MD5，并启用 `cacheStableSignals:true`；脚本默认 `trackerUrl` 是 `hexagon-analytics.com`。实机抓包中，页面实际从 `https://s-cdn.anthropic.com/js/s-122.js` 加载脚本（首次 200，后续页面 304 走缓存；内容与 `s.js` 同为 v122）。
+- **上报了什么。** 代码里有两组键，上限 54 + 31 = 85 个，外加固定尾缀 `z=z`；空值会被省略（实机抓包登录页 77 个参数、登录后新会话 79 个参数）。字段大致分为：
+  - 身份与会话：`bk`（beacon key）、`ui`（调用方传入的用户 ID，实机抓包确认是账户 UUID，与 `uu` 不同）、`S`（会话 ID 的 MD5）、`uu`（`__ssid` cookie 里的设备 UUID）、`P`、`tm`、`r`、`v`；
   - 页面：标题、URL、来源页（按配置抹掉 `q`/`returnTo`）、hostname、字符集、语言；
   - 浏览器与环境：UA、platform、vendor、屏幕/窗口尺寸、color depth、时区偏移与夏令时、cookie/DNT、触控点、online、hardwareConcurrency、deviceMemory、plugins/mimeTypes 哈希、javaEnabled、storage、notification permission、webdriver、outerWidth/outerHeight、adBlock 检测、无痕/隐私窗口检测（detectIncognito）、browserName；
   - 指纹：canvas 哈希 `cf`、音频指纹 `fad`（OfflineAudioContext）、WebGL vendor/renderer `fvch`、数学函数指纹 `fmf`、语言/时区 `fl`/`ft`、屏幕/颜色/对比度/HDR/PDF 等稳定信号（`fph`…`pfe`）；
   - 篡改检测：`tl`、`tr`、`ts`、`tb`（语言、分辨率、OS、浏览器是否疑似被篡改）。
 - **`__ssid` cookie。** `s.js` 从 `document.cookie` 读取 `__ssid`；缺失或长度不足 15 时生成随机 UUID 并写回 cookie（脚本里过期时间为 4 年后），同时作为 `uu` 字段上报。
-- **边界。** 这次只做了安装包和脚本源码的静态检查，没有在最新版上做实机网络抓包；公开报道（Reddit/HN、IT之家等）称登录页会加载 Sift 脚本并发出带参数的 GIF 请求，且该脚本受远程开关、合规条件、特定路径等影响。脚本是远程下发的（缓存 1 小时，内容会随 Sift 更新），以上字段清单以本次下载的 v122 为准。此外，页面代码里没有找到面向用户的关闭开关。
+- **实机抓包（2026-12-30）。** 在 macOS `20.10192.1`、1p 登录模式下用 Network Inspector 抓到的链路是：页面资源 `sift-B8VeVO8D.js` → `s-cdn.anthropic.com/js/s-122.js` → 1×1 GIF 信标。登录页 `claude.ai/login` 发出 `423100.gif`，共 77 个参数，没有 `ui` 和 `rf`，`ow`/`oh` 为 600×600，`pfe=12`；登录后打开 `claude.ai/new` 发出 `525691.gif`，共 79 个参数，多了 `ui`（账户 UUID）和 `rf`，`ow`/`oh` 为 1101×1084，`pfe=4`。两次信标的 `uu`、`S`、`bk`、`hc`/`fhc`（14）、`fdm`（32）、`sw`/`sh`/`fsw`/`fsh`（2560×1440）、`cf`、`fad`、`fvch`、`fmf`、`ph`/`fph`、`mh` 等字段完全一致；`ph` 与 `fph` 在同一个信标里就是两个不同的哈希。两次信标请求都没有 `Cookie` 请求头（脚本从 `document.cookie` 读 `__ssid` 后把设备 UUID 放进 URL 的 `uu` 参数，两次 `uu` 相同且与账户 `ui` 不同），响应是 `cache-control: private, no-cache, no-cache=Set-Cookie, proxy-revalidate` 的 1×1 GIF。另外实测 `fdm=32`，说明这个 Electron/Chromium 版本上报的是真实内存容量，而不是常见的 8 GB 上限。
+- **边界。** 以上结合了安装包与脚本源码静态检查，以及 2026-12-30 在 macOS `20.10192.1` 1p 登录模式下的实机抓包（脱敏记录见 `evidence/sift/capture-2026-12-30.json`）；抓包覆盖登录页与登录后的新会话页面，未覆盖其他页面或长期使用场景。该脚本受远程开关、合规条件、特定路径等影响，且远程下发（缓存 1 小时，内容会随 Sift 更新），字段清单以本次 v122 为准。页面代码里没有找到面向用户的关闭开关。
 
-复核记录见 [`evidence/sift/verification.json`](evidence/sift/verification.json)。
+复核记录见 [`evidence/sift/verification.json`](evidence/sift/verification.json)，脱敏抓包见 [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json)。
 
 ---
 
@@ -494,6 +495,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 
 - [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)：`Glistening Summit` 在 `20.3155.2` 与最新版 macOS / Windows 包中的逐字节检索记录。
 - [`evidence/sift/verification.json`](evidence/sift/verification.json)：桌面端 Sift 配置、`s.js` 哈希与字段表、`__ssid` cookie 机制的静态复核记录。
+- [`evidence/sift/capture-2026-12-30.json`](evidence/sift/capture-2026-12-30.json)：macOS `20.10192.1` 1p 登录模式下 Sift 脚本与两次 1×1 GIF 信标的脱敏抓包记录。
 
 依然没有放进这个仓库的：
 
