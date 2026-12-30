@@ -10,26 +10,26 @@
 
 > 这是一份写给普通用户的调查笔记，也是一份可以复核的技术记录。
 >
-> 我们没有拿到 Anthropic 的服务器代码，也没有拿到任何人的完整账号数据。我们只是把装在自己电脑和手机上的三个客户端拆开，顺着代码里的 `POST` 请求一路看过去，看看它们到底准备往服务器递什么东西。
+> 我没有拿到 Anthropic 的服务器代码，也没有拿到任何人的完整账号数据。我只是把装在自己电脑和手机上的三个客户端拆开，顺着代码里的 `POST` 请求一路看过去，看看它们到底准备往服务器递什么东西。
 >
-> 所有涉及真实账号、组织标识和私密运行报告的内容都已经剔除。文中保留机制、数据类别、版本号、可以在官方安装包里复核的代码路径，以及我们自己对边界的说明；`umber-finch` 的原始加密载荷、32 字节解密密钥、解密后的 wasm/WAT 和包装代码作为证明材料放在 [`evidence/umber-finch/`](evidence/umber-finch/README.md)。
+> 所有涉及真实账号、组织标识和私密运行报告的内容都已经剔除。文中保留机制、数据类别、版本号、可以在官方安装包里复核的代码路径，以及我自己对边界的说明；`umber-finch` 的原始加密载荷、32 字节解密密钥、解密后的 wasm/WAT 和包装代码作为证明材料放在 [`evidence/umber-finch/`](evidence/umber-finch/README.md)。
 
 > [!IMPORTANT]
 > **后续更新（2026-12-28）：最新稳定版 `20.3155.2` 已经移除了 `umber-finch`。**
 >
-> 我们分别下载官方 macOS arm64（DMG 279,048,383 字节）与 Windows x64（Squirrel 安装包 283,837,600 字节，内含 `AnthropicClaude-20.3155.2-full.nupkg`）的 `20.3155.2` 逐字节复核：两个平台的 `resources/` 下都不再有 `umber-finch.bin`；`app.asar` 里 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数都是 **0**，`heavy-work-worker` 里也不再包含 `umberFinchAsk` 调用。上一个稳定版 `20.3155.1` 里这些都还在。复核记录见 [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json)。
+> 我分别下载官方 macOS arm64（DMG 279,048,383 字节）与 Windows x64（Squirrel 安装包 283,837,600 字节，内含 `AnthropicClaude-20.3155.2-full.nupkg`）的 `20.3155.2` 逐字节复核：两个平台的 `resources/` 下都不再有 `umber-finch.bin`；`app.asar` 里 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token` 和远程开关 `4002574122` 的命中次数都是 **0**，`heavy-work-worker` 里也不再包含 `umberFinchAsk` 调用。上一个稳定版 `20.3155.1` 里这些都还在。复核记录见 [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json)。
 >
 > 其他上报通道（遥测、崩溃上报等）是否也有调整，不在这次复核范围内。下面的调查原文保留，作为 `19.39161.4` / `20.3155.1` 时期的记录。
 
 > [!NOTE]
 > **后续更新（2026-12-30）：关于最近流传的 `Glistening Summit`（`cai_glistening_summit`）。**
 >
-> 我们复核了官方 macOS 与 Windows 安装包：它在 `20.3155.2` 的随包网页代码（`ion-dist.asar`）里确实存在，是网页侧的防欺诈浏览器上报组件（`SendBrowserReport`，复用 `device_check_token` 接口），但在随包副本中默认关闭；在最新版 macOS `20.10192.0` / `20.10192.1` / `20.10767.0` 与 Windows `20.10192.0` / `20.10192.1` 中，相关标识和代码已全部消失。详见下文“后续核查”和证据记录。
+> 我复核了官方 macOS 与 Windows 安装包：它在 `20.3155.2` 的随包网页代码（`ion-dist.asar`）里确实存在，是网页侧的防欺诈浏览器上报组件（`SendBrowserReport`，复用 `device_check_token` 接口），但在随包副本中默认关闭；在最新版 macOS `20.10192.0` / `20.10192.1` / `20.10767.0` 与 Windows `20.10192.0` / `20.10192.1` 中，相关标识和代码已全部消失。详见下文“后续核查”和证据记录。
 
 > [!NOTE]
 > **后续更新（2026-12-30）：最新版桌面端仍保留第三方 Sift 浏览器信标配置。**
 >
-> 在 `20.10192.0`、`20.10192.1`、`20.10767.0` 等最新包中，`ion-dist.asar` 仍有 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 与远程开关 `sift_browser_script_kill_switch`；`s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。我们从该地址下载了当前信标脚本 `s.js`（版本 122），逐项整理了它的上报字段、`__ssid` cookie 和 1×1 GIF 信标机制，见下文“桌面端 Sift 浏览器信标”。
+> 在 `20.10192.0`、`20.10192.1`、`20.10767.0` 等最新包中，`ion-dist.asar` 仍有 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 与远程开关 `sift_browser_script_kill_switch`；`s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。我从该地址下载了当前信标脚本 `s.js`（版本 122），逐项整理了它的上报字段、`__ssid` cookie 和 1×1 GIF 信标机制，见下文“桌面端 Sift 浏览器信标”。
 
 ---
 
@@ -41,8 +41,8 @@
 - **桌面端不止设备检查。** 使用统计、网页性能、匿名故障、Sentry 错误/崩溃（崩溃时可能带内存快照）、设备检查，一起构成了五条上报通道；此外，输入框自动补全、Code 草稿同步等网页代码逻辑可能在按下发送前就让内容离开本机——但这一条只在随包网页代码里确认过，没有对线上页面做抓包。
 - **Claude Code CLI 是另一种画风。** 它没有发现 `umber-finch`，但它本来就不需要拆主板：每一次 `/v1/messages` 都带着 `device_id`、`account_uuid`、`session_id`、工作目录、Git 状态和系统环境；自动遥测还会上报进程画像、终端/IDE、包管理器、`tengu_init`（抓包 68 个字段）和启动 flags。**把 `ANTHROPIC_BASE_URL` 指向中转，也不会自动关掉发往 `api.anthropic.com` 的遥测。**
 - **Android 是另一栋楼，不是桌面端的缩小版。** 它有三扇主要的大门：第三方反欺诈 Sift（**Android ID 原值**）、Anthropic 自己的 `device_check_token`（APK 里的加密 VM + AndroidKeyStore 证明 + Play Integrity），以及事件/诊断/分析 SDK。客户端不会因为 VPN、root、模拟器或时区在本地拦你；但会把这些状态读出来、交上去，由服务器决定。
-- **三个客户端看到的东西拼在一起，比任何一份单独的报告都多。** 账号 UUID、持久设备 ID、出口 IP、时间、组织策略、第三方风控数据和客户端历史会在服务器那一头被放在同一张桌子上。客户端只是证人；判决书不在我们手里。
-- **别把“代码里存在”当成“此刻一定发生”。** 很多能力受远程开关、账号登录模式、组织合规状态和地区影响。我们写清楚每条结论的证据和盲区，也建议你看完以后保留一点健康的怀疑。
+- **三个客户端看到的东西拼在一起，比任何一份单独的报告都多。** 账号 UUID、持久设备 ID、出口 IP、时间、组织策略、第三方风控数据和客户端历史会在服务器那一头被放在同一张桌子上。客户端只是证人；判决书不在我手里。
+- **别把“代码里存在”当成“此刻一定发生”。** 很多能力受远程开关、账号登录模式、组织合规状态和地区影响。我写清楚每条结论的证据和盲区，也建议你看完以后保留一点健康的怀疑。
 
 <p align="center">
   <img src="docs/images/three-platforms.svg" alt="桌面端、CLI 与 Android 的上报内容概览">
@@ -52,10 +52,10 @@
 
 ## 后续核查：Glistening Summit（2026-12-30）
 
-在 `umber-finch` 被移除之后，外网又发现了另一个名字：`Glistening Summit`（`cai_glistening_summit`）。我们重新拆了官方安装包，结论分成两部分：
+在 `umber-finch` 被移除之后，外网又发现了另一个名字：`Glistening Summit`（`cai_glistening_summit`）。我重新拆了官方安装包，结论分成两部分：
 
-- **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我们没有观察到它实际启动。
-- **最新版里已经没有它了。** 我们检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
+- **`20.3155.2` 里确实有它，但在随包副本里是关着的。** 它位于 `ion-dist.asar`（随包的 claude.ai 网页代码），不在原生 `app.asar` 里。入口是 `cai_glistening_summit` 开关和 `SendBrowserReport` 组件；代码注释写着 “Anti-fraud control for claude.ai sign-in”。它通过 `browser_report`（先 `ask` 后 `send`）流程复用 `device_check_token` 接口，用 `cai_glistening_summit.next` / `.last` 记录下次检查时间；采集代码会读取浏览器/navigator 属性、WebGL 显卡渲染器信息和 canvas 测试结果。随包副本里的开关判定默认返回关闭，我没有观察到它实际启动。
+- **最新版里已经没有它了。** 我检查了 macOS `20.10192.0`（DMG）、`20.10192.1`（稳定更新包）、`20.10767.0`（latest 通道包）和 Windows `20.10192.0`（exe）、`20.10192.1`（稳定更新包）。这些包的 `app.asar` 与 `ion-dist.asar` 中，`cai_glistening_summit`、`glistening_summit`、`Glistening Summit`、`SendBrowserReport`、`browser_report`、`device_check_token` 的命中次数全部为 0，也没有同名文件。新版仍能搜到 `cai_glistening_boot`、`cai_glistening_galaxy`、`cai_breezy_summit` 等随机命名的功能开关，它们和这个设备检查组件无关。
 - **第三方 Sift 配置仍在。** 最新版 `ion-dist.asar` 中仍保留 `sift_browser_script` 与 `siftCdnHost` 配置；详见下一节。
 
 边界不变：客户端包里没有，只能说明这个版本的静态文件不再包含这段网页代码；服务端下发的网页包和功能开关仍可能独立变化。复核记录见 [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json)。
@@ -64,7 +64,7 @@
 
 ## 后续核查：桌面端 Sift 浏览器信标（2026-12-30）
 
-Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同：不是本地加密 wasm，而是网页里加载的一段脚本 + 图片信标。结合最新官方安装包、我们从 `https://s-cdn.anthropic.com/s.js` 下载的当前脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），以及在 macOS `20.10192.1`（1p 登录模式）上做的实机抓包，整理如下。
+Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同：不是本地加密 wasm，而是网页里加载的一段脚本 + 图片信标。结合最新官方安装包、我从 `https://s-cdn.anthropic.com/s.js` 下载的当前脚本（版本 122，解压后 58,420 字节，SHA-256 `f3eca28a…`），以及在 macOS `20.10192.1`（1p 登录模式）上做的实机抓包，整理如下。
 
 - **桌面端配置仍在。** 最新稳定版 macOS/Windows `20.10192.1`（以及 `20.10192.0`、`20.10767.0`）的 `ion-dist.asar` 中仍包含 `siftBeaconKey:"99dfa2e716"`、`siftCdnHost:"s-cdn.anthropic.com"` 和功能开关 `sift_browser_script_kill_switch`；`app.asar` 也保留 `s-cdn.anthropic.com` 的允许列表。DNS 查询显示 `s-cdn.anthropic.com` 的 CNAME 指向 `b-0.hexagon-cdn.com`。
 - **脚本怎么发。** `s.js` 暴露 `_sift` 命令队列（`_setAccount`、`_setTrackerUrl`、`_setUserId`、`_setSessionId`、`_setRedactedQueryParams`、`_trackPageview` 等）。`_trackPageview` 采集本页信号后创建 `new Image(1,1)`，请求 `https://<trackerUrl>/images/<random>.gif?<query>&z=z`，返回的是一张几十字节的 1×1 GIF。当前配置把 `_setTrackerUrl` 设为 `s-cdn.anthropic.com`，`_setRedactedQueryParams` 为 `["q","returnTo"]`，`_setSessionId` 的值会做 MD5，并启用 `cacheStableSignals:true`；脚本默认 `trackerUrl` 是 `hexagon-analytics.com`。实机抓包中，页面实际从 `https://s-cdn.anthropic.com/js/s-122.js` 加载脚本（首次 200，后续页面 304 走缓存；内容与 `s.js` 同为 v122）。
@@ -86,7 +86,7 @@ Sift 是第三方反欺诈服务（Sift Science）。它和 Umber Finch 不同�
 
 这次调查前后持续了几天，拆的版本并不完全一样。把它们列清楚，是为了让读者知道每个数字是哪来的，也方便后来的人复核。
 
-| 主角 | 版本 | 我们做了什么 | 能得到什么结论 |
+| 主角 | 版本 | 我做了什么 | 能得到什么结论 |
 | --- | --- | --- | --- |
 | Claude Desktop（macOS） | `19.39161.7` | 从 `app.asar` 提取主进程和页面代码，静态阅读 | 上报通道、请求头、账号状态、GrowthBook、托管策略等全局机制 |
 | Claude Desktop（Windows） | `19.39161.4` | 解包 Windows 安装，核对设备检查的外层包装和加密文件 | `umber-finch` 的触发条件、字段分流、加密容器结构 |
@@ -112,9 +112,9 @@ POST /api/organizations/{org}/device_check_token
 HTTP 200
 ```
 
-它不帅，也不性感，甚至看起来像是登录流程里一个普通的接口。但在这之前，我们已经对着 Windows 安装目录里的另一个文件琢磨了整整一天：`resources/umber-finch.bin`。
+它不帅，也不性感，甚至看起来像是登录流程里一个普通的接口。但在这之前，我已经对着 Windows 安装目录里的另一个文件琢磨了整整一天：`resources/umber-finch.bin`。
 
-这个文件按版本固定，`19.39161.4` 里是 191,337 字节，`20.3155.1` 里长到了 255,597 字节。它不联网、不读你的聊天，单独放在那里像一块沉默的石头。可活动监视器里偶尔出现的 worker 线程、登录后大约 30 秒才出现的一次网络活动，还有代码里那个像玩笑一样的名字——**umber-finch**——都告诉我们：它才是桌面端设备检查真正的内核。
+这个文件按版本固定，`19.39161.4` 里是 191,337 字节，`20.3155.1` 里长到了 255,597 字节。它不联网、不读你的聊天，单独放在那里像一块沉默的石头。可活动监视器里偶尔出现的 worker 线程、登录后大约 30 秒才出现的一次网络活动，还有代码里那个像玩笑一样的名字——**umber-finch**——都告诉我：它才是桌面端设备检查真正的内核。
 
 问题是，它被加密了。密钥不在本地。
 
@@ -142,7 +142,7 @@ u32_be(L) | nonce[12] | ciphertext[L-28] | tag[16]
 - **61,712 字节的 wasm 程序**；
 - 总共 62,530 字节明文。
 
-顺便说一个反直觉的发现：我们原以为“每个版本固定一个文件，所以每个版本一把密钥”。结果同一个 `20.3155.1` 抓到的 `grant`，也解开了旧版 `19.39161.4` 的第 1 块——明文长度不同（62,265 字节）、wasm 大小也不同（61,447 字节），descriptor 却完全一样。**文件按版本固定，但 key 不按版本走。** 它更像是按 cohort、账号或轮换批次下发的，真正规则我们不知道。
+顺便说一个反直觉的发现：我原以为“每个版本固定一个文件，所以每个版本一把密钥”。结果同一个 `20.3155.1` 抓到的 `grant`，也解开了旧版 `19.39161.4` 的第 1 块——明文长度不同（62,265 字节）、wasm 大小也不同（61,447 字节），descriptor 却完全一样。**文件按版本固定，但 key 不按版本走。** 它更像是按 cohort、账号或轮换批次下发的，真正规则我不知道。
 
 <p align="center">
   <img src="docs/images/desktop-umber-finch.svg" alt="桌面端设备检查：服务端触发、grant 解密、wasm 执行与最终提交">
@@ -150,7 +150,7 @@ u32_be(L) | nonce[12] | ciphertext[L-28] | tag[16]
 
 ### 把那台“体检机器”搬进实验室
 
-拿到 wasm 只是第一步。它不能直接运行在浏览器里，而是跑在一个受限的 VM 中，通过 worker 的 host bridge 调用原生能力。我们按新版 worker 的接口重建了一个离线 harness，加载 `20.3155.1` 自带的 `claude-native-binding.node`，给它喂了：
+拿到 wasm 只是第一步。它不能直接运行在浏览器里，而是跑在一个受限的 VM 中，通过 worker 的 host bridge 调用原生能力。我按新版 worker 的接口重建了一个离线 harness，加载 `20.3155.1` 自带的 `claude-native-binding.node`，给它喂了：
 
 - 真实的 `umberFinchAsk(grantKey, e, t)` 原生查询；
 - P-256 的 ECDH；
@@ -166,9 +166,9 @@ u32_be(L) | nonce[12] | ciphertext[L-28] | tag[16]
   <img src="docs/images/intro-evidence.svg" alt="一次抓包指定 26 个检查项；一次离线运行发起 153 次查询，生成 136 个字段的报告">
 </p>
 
-那份报告没有代表性——运行它的是 `node.exe`，不是 Claude；`given` 里有占位值；pid、版本、命令行、已加载模块都是测试进程的。它能告诉我们的是“这个组件**会查什么**”，而不是“真实 Claude 当时**报了哪些值**”。
+那份报告没有代表性——运行它的是 `node.exe`，不是 Claude；`given` 里有占位值；pid、版本、命令行、已加载模块都是测试进程的。它能告诉我的是“这个组件**会查什么**”，而不是“真实 Claude 当时**报了哪些值**”。
 
-输出本身也值得说一句：固定 8,291 字节。后来我们故意让所有查询返回假数据，输出还是 8,291 字节。所以长度一致只能说明格式一致，不能说明内容一致。这算是一次很好的自我提醒：逆向工程里最容易骗到自己的，往往是“看起来刚刚好”。
+输出本身也值得说一句：固定 8,291 字节。后来我故意让所有查询返回假数据，输出还是 8,291 字节。所以长度一致只能说明格式一致，不能说明内容一致。这算是一次很好的自我提醒：逆向工程里最容易骗到自己的，往往是“看起来刚刚好”。
 
 ### 它到底在问什么？
 
@@ -186,16 +186,16 @@ u32_be(L) | nonce[12] | ciphertext[L-28] | tag[16]
 - **5 秒键鼠计数真的只数次数。** 代码不读输入的字符，也不读鼠标坐标。它数的是主窗口里 5 秒内发生了多少次键盘和鼠标事件。听上去无害，但“多久有人在动电脑”本身也是行为特征。
 - **“clash”这个代理标签来自端口，不是进程名。** 内层调用 `GetExtendedTcpTable` 看本机监听端口，规则里有 `^7890$`。测试机上 7890 端口被另一款代理软件占着，报告仍然把它标成了 `clash`。也就是说，任何程序占了 7890 都可能被贴上同样的标签。
 - **它真的会枚举已加载模块。** 离线运行的内存里出现了测试进程的 DLL 列表，说明这不是摆设字符串。`frida-agent`、`frida-gadget`、各种 Hook 库和沙箱 DLL 都有特征表。
-- **没有在本次测试路径中看到显式的 Authenticode/应用签名校验。** 但程序确实会查注入和 Hook 特征——因此“LiteLoaderCC 会不会被识别”这个问题，诚实的回答只能是：**不知道**。我们没在本次执行路径里搜到 `liteloader` 或 `asar` 字样，但一部分字符串是混淆的，没搜到不代表它不查。
+- **没有在本次测试路径中看到显式的 Authenticode/应用签名校验。** 但程序确实会查注入和 Hook 特征——因此“LiteLoaderCC 会不会被识别”这个问题，诚实的回答只能是：**不知道**。我没在本次执行路径里搜到 `liteloader` 或 `asar` 字样，但一部分字符串是混淆的，没搜到不代表它不查。
 - **不能因为外层没有“读取聊天内容”就认为它什么都不知道。** 内层会读环境变量、用户名、用户目录路径、会话和网络配置；这些东西拼在一起，足以让一个人比“一台装了 Claude 的电脑”具体得多。
 
-### 我们不知道的部分
+### 我不知道的部分
 
 一份诚实的披露，最值钱的往往是“不知道”三个字：
 
 - 136 个字段和 153 次查询的逐项对应关系，没有完全还原；
 - 输出尾部 16 字节校验值的算法未知；
-- 服务端如何保存、使用这些报告，我们无法观察；
+- 服务端如何保存、使用这些报告，我无法观察；
 - key 的真实轮换周期和跨账号规则未知；
 - macOS 的 App Attest/DeviceCheck 分支和 Windows 的 `umberFinchStep` 多轮挑战没有实际抓包对照；
 - 离线报告是测试进程的产物，不等同于任何真实用户的报告。
@@ -273,12 +273,12 @@ Claude Code 的第一方遥测发到：
 POST https://api.anthropic.com/api/event_logging/v2/batch
 ```
 
-我们后来在 `2.1.358` 的实机流量里，看到它在启动/无头阶段一次就发了 **102 条事件**。事件里反复出现的字段大概长这样（不同事件会有裁剪，下面是我们实抓里见到的结构）：
+我后来在 `2.1.358` 的实机流量里，看到它在启动/无头阶段一次就发了 **102 条事件**。事件里反复出现的字段大概长这样（不同事件会有裁剪，下面是我实抓里见到的结构）：
 
 - **身份**：`device_id`（64 位 hex）、`rh`（16 位 hex）、`session_id`、`event_id`、`cc_prompt_id`、`queryChainId`、`user_message_uuid`、`tool_use_id`；
 - **`process`**：base64 编码的 JSON，含 `uptime`、`rss`、`heapTotal`、`heapUsed`、`external`、`arrayBuffers`、`constrainedMemory`、`cpuUsage` 等进程级数据；
 - **`env`**：平台、Node/Bun 版本、终端是否交互、包管理器、运行时、Shell、VCS、版本、构建时间、第三方 provider/custom URL 标记等；
-- **`tengu_init`**：我们抓到 68 个字段，围绕仓库特征展开：是否 Git、是否有 remote、remote 主机类别、Docker/Compose/Devcontainer、env 文件、CI 配置、secrets 管理器引用、私有 registry、iOS/Android/Xcode 工程、Bazel/Nix、MCP 本地/托管/远程、worktree、权限模式等；
+- **`tengu_init`**：我抓到 68 个字段，围绕仓库特征展开：是否 Git、是否有 remote、remote 主机类别、Docker/Compose/Devcontainer、env 文件、CI 配置、secrets 管理器引用、私有 registry、iOS/Android/Xcode 工程、Bazel/Nix、MCP 本地/托管/远程、worktree、权限模式等；
 - **`tengu_cli_flags`**：启动参数列表；
 - 其余大量 `tengu_*` 事件：静态代码里出现过的唯一 `tengu_*` 名字约 **3,164 个**（事件名和 GrowthBook 开关混用）。
 
@@ -290,7 +290,7 @@ POST https://api.anthropic.com/api/event_logging/v2/batch
 
 > **设 `ANTHROPIC_BASE_URL` 只是改变了模型请求的终点。遥测该发还是发。**
 
-`2.1.308` 的停止条件只看关闭变量、第三方 provider、官方网关模式和自定义 OAuth 地址；即便你用自定义地址，事件日志仍然会发往写死的 `api.anthropic.com`。我们在本机用 3p（第三方地址）配置抓流量时，也真的看到了那条 102 事件的上报，事件里还带着 `custom_base_url` 的标记。
+`2.1.308` 的停止条件只看关闭变量、第三方 provider、官方网关模式和自定义 OAuth 地址；即便你用自定义地址，事件日志仍然会发往写死的 `api.anthropic.com`。我在本机用 3p（第三方地址）配置抓流量时，也真的看到了那条 102 事件的上报，事件里还带着 `custom_base_url` 的标记。
 
 顺便说，CLI 还会根据响应头前缀猜测你用的是哪款网关：LiteLLM、Helicone、Portkey、Cloudflare AI Gateway、Kong、Braintrust、Bifrost，还会按域名识别 Databricks。它只报“类型”，但在自定义中转这件事上，它比你想象得更清楚。
 
@@ -325,7 +325,7 @@ POST https://api.anthropic.com/api/event_logging/v2/batch
 
 # 第四章 Android：口袋里的三扇门
 
-桌面端和 CLI 已经够复杂了，但 Android 是另一个世界。12 月 26 日，我们把一台 Android 16 的手机连上电脑，拉下了 `com.anthropic.claude` 的安装包：
+桌面端和 CLI 已经够复杂了，但 Android 是另一个世界。12 月 26 日，我把一台 Android 16 的手机连上电脑，拉下了 `com.anthropic.claude` 的安装包：
 
 - `base.apk`：约 74.5 MB，1,335 个条目，7 个 DEX；
 - `split_config.arm64_v8a.apk`：11 个 ARM64 原生库；
@@ -389,7 +389,7 @@ organizations/{organization}/device_check_token
 
 **Play Integrity 是另一条独立的线**：`h83.d.C` 调用 Google Play Core Integrity，project number 为 `90637372055`；登录、购买、验证等业务会附带证明。取令牌失败时请求仍然会发，不带令牌或带错误码，本地不拦——是否拒绝由服务器决定（比如 `missing_client_attestation`、`attestation_rejected`）。
 
-必须坦白：Android 这边我们**没有**做实时抓包，也没有解开 `tables.bin` 的明文。以上是静态代码能确认的能力和结构；`h47` 这一套和桌面 `umber-finch` 是否共用同一批服务器规则、VM 里究竟跑了哪些字段，仍是未知数。但从命名、密钥流程和 host function 的风格看，它们显然是一家人。
+必须坦白：Android 这边我**没有**做实时抓包，也没有解开 `tables.bin` 的明文。以上是静态代码能确认的能力和结构；`h47` 这一套和桌面 `umber-finch` 是否共用同一批服务器规则、VM 里究竟跑了哪些字段，仍是未知数。但从命名、密钥流程和 host function 的风格看，它们显然是一家人。
 
 ## 第三扇门：其他遥测与诊断 SDK
 
@@ -434,13 +434,13 @@ Android 上还挤着一排熟悉的面孔：
 1. **三个平台的身份体系不一样，但都能回到账号。** Desktop 用 cookie 和安装 UUID；CLI 用本地随机 `device_id`；Android 用 Android ID 和自建 UUID。登录后它们都与 `account_uuid` / `organization_uuid` 放在一起，服务端有条件把它们归到同一个账号下。
 2. **桌面端负责“这台电脑是什么”，CLI 负责“你在哪写代码”，Android 负责“你随身带的是哪台手机”。** 三者对“设备”的定义不同，所以你以为“不同平台各报各的”其实只是不同的侧面。
 3. **“关掉遥测”在三个平台上都不是隐身衣。** Desktop 的统计拒绝对匿名故障行无效，设备检查没有个人开关；CLI 的模型请求无法关掉身份和上下文；Android 无痕聊天不停遥测。
-4. **客户端不负责判刑。** 所有平台的分析权限、封禁、地区限制、验证要求都在服务端；客户端只是把材料交上去。我们看不到服务器的模型，也不打算假装看得到。
+4. **客户端不负责判刑。** 所有平台的分析权限、封禁、地区限制、验证要求都在服务端；客户端只是把材料交上去。我看不到服务器的模型，也不打算假装看得到。
 
 ---
 
 # 第六章 风控视角：这些碎片是怎么被拼起来的？
 
-这一章是推测成分最多、也最需要克制的部分。我们没有 Anthropic 的风控文档，也没有做过“封号原因”的因果实验。下面说的不是“触发规则”，而是从数据类别能看出的**风险维度**。
+这一章是推测成分最多、也最需要克制的部分。我没有 Anthropic 的风控文档，也没有做过“封号原因”的因果实验。下面说的不是“触发规则”，而是从数据类别能看出的**风险维度**。
 
 ### 1. 设备与账号的关联
 
@@ -456,17 +456,17 @@ Android 上还挤着一排熟悉的面孔：
 
 ### 4. 地区、网络与支付
 
-出口 IP、时区、语言、SIM 国家、运营商、支付渠道、订阅类型、组织合规状态……这些信息有些来自客户端，有些直接来自网络层。比如 Android 的新账号会报手机网络所在国家；CLI 会用响应头识别中转类型；Desktop 会处理 `region_unavailable` 等服务器状态。具体如何影响账号可用性，在服务端，我们不做猜测。
+出口 IP、时区、语言、SIM 国家、运营商、支付渠道、订阅类型、组织合规状态……这些信息有些来自客户端，有些直接来自网络层。比如 Android 的新账号会报手机网络所在国家；CLI 会用响应头识别中转类型；Desktop 会处理 `region_unavailable` 等服务器状态。具体如何影响账号可用性，在服务端，我不做猜测。
 
 ### 5. 第三方数据与组织策略
 
 Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……每个 SDK 的用途不同，但在服务端可以拼在一起。企业/组织还有自己的托管配置、合规 taint（HIPAA、ZDR、customerKey 等）和策略限制。同一个客户端，在不同组织下看到的能力可能完全不同。
 
-> **一个技术披露的边界：** 我们只证明“客户端有能力读取并发送这些类别”，不能证明某一次限制用了哪条数据。凡是要说“因为用了 VPN 所以被封”的，都需要服务器侧证据——我们拿不到。
+> **一个技术披露的边界：** 我只证明“客户端有能力读取并发送这些类别”，不能证明某一次限制用了哪条数据。凡是要说“因为用了 VPN 所以被封”的，都需要服务器侧证据——我拿不到。
 
 ---
 
-# 第七章 我们是怎么查的，以及为什么有些话不能说得太满
+# 第七章 我是怎么查的，以及为什么有些话不能说得太满
 
 ### 证据与复现
 
@@ -510,7 +510,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 
 静态分析能回答“这段代码有没有能力读取/发送”，但回答不了“远程开关此刻是否打开”“服务端是否保存/使用”。实机抓包能回答“这一次确实发了什么”，但一次抓包又不等于全部用户、全部版本。两者必须一起看，而且要时刻分清“代码存在”“测试运行”“实际发送”三件事。
 
-### 我们仍然不知道的
+### 我仍然不知道的
 
 - 这些数据在服务端保存多久、和哪些模型/风控系统共享；
 - 具体哪些信号会影响账号状态，权重如何；
@@ -529,7 +529,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 
 桌面端、CLI、Android，三个客户端做的事情本质上很像：**它们不是法官，甚至不是警察。它们更像坐在桌前认真做笔录的书记员**——问你叫什么、住哪里、电脑什么配置、刚才是不是有人在动鼠标、有没有装过什么奇怪的钩子工具。然后把这些材料整整齐齐地放进文件夹，递上去。
 
-真正决定接下来发生什么的，是桌子另一头的人。那个人手里有账号历史、出口 IP、支付记录、组织合规状态和我们看不见的规则。我们未必能看见那头，但至少可以知道：**递上去的文件夹里，究竟装了哪些纸。**
+真正决定接下来发生什么的，是桌子另一头的人。那个人手里有账号历史、出口 IP、支付记录、组织合规状态和我看不见的规则。我未必能看见那头，但至少可以知道：**递上去的文件夹里，究竟装了哪些纸。**
 
 这份披露不是要制造恐慌，也不是劝你“什么都别用”。它只是把灯打开一会儿。知道了文件夹里有什么，你才可以决定哪些功能值得用、哪些设置应该关、哪些平台值得信任、哪些问题该去问做产品的人。技术本身不解决信任问题，但透明至少让讨论有一个真实的起点。
 

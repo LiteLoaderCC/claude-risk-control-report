@@ -10,26 +10,26 @@
 
 > This is a public investigation notebook and a technical record that other people can check.
 >
-> We do not have Anthropic's server code or anyone's account data. We simply opened the clients installed on our own computers and phone, followed the `POST` requests in the code, and looked at what those clients prepare to hand over.
+> I do not have Anthropic's server code or anyone's account data. I simply opened the clients installed on my own computers and phone, followed the `POST` requests in the code, and looked at what those clients prepare to hand over.
 >
-> Real account IDs, organization IDs, and private runtime reports are removed. What remains is mechanism, categories of data, version numbers, code paths that can be checked in official installers, and a clear account of what we do not know. The original `umber-finch` encrypted payload, its 32-byte decryption key, decrypted wasm/WAT, wrapper code, and verification script are included as evidence under [`evidence/umber-finch/`](evidence/umber-finch/README.md).
+> Real account IDs, organization IDs, and private runtime reports are removed. What remains is mechanism, categories of data, version numbers, code paths that can be checked in official installers, and a clear account of what I do not know. The original `umber-finch` encrypted payload, its 32-byte decryption key, decrypted wasm/WAT, wrapper code, and verification script are included as evidence under [`evidence/umber-finch/`](evidence/umber-finch/README.md).
 
 > [!IMPORTANT]
 > **Update (2026-12-28): the latest stable release, `20.3155.2`, has removed `umber-finch`.**
 >
-> We checked both official packages of `20.3155.2` byte by byte: macOS arm64 (DMG 279,048,383 bytes) and Windows x64 (Squirrel installer 283,837,600 bytes, wrapping `AnthropicClaude-20.3155.2-full.nupkg`). Neither package contains `umber-finch.bin`; in `app.asar`, the strings `umber-finch`, `umberFinch`, `sendUmberFinch`, `umberFinchAsk`, `device_check_token`, and remote gate `4002574122` all occur **0** times, and `heavy-work-worker` no longer contains an `umberFinchAsk` call. The previous stable, `20.3155.1`, had all of them. See [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json) for the verification record.
+> I checked both official packages of `20.3155.2` byte by byte: macOS arm64 (DMG 279,048,383 bytes) and Windows x64 (Squirrel installer 283,837,600 bytes, wrapping `AnthropicClaude-20.3155.2-full.nupkg`). Neither package contains `umber-finch.bin`; in `app.asar`, the strings `umber-finch`, `umberFinch`, `sendUmberFinch`, `umberFinchAsk`, `device_check_token`, and remote gate `4002574122` all occur **0** times, and `heavy-work-worker` no longer contains an `umberFinchAsk` call. The previous stable, `20.3155.1`, had all of them. See [`evidence/umber-finch/20.3155.2/verification.json`](evidence/umber-finch/20.3155.2/verification.json) for the verification record.
 >
 > Other reporting channels (telemetry, crash reports, etc.) were not re-audited. The investigation below is kept as the record for `19.39161.4` / `20.3155.1`.
 
 > [!NOTE]
 > **Update (2026-12-30): on the recently discussed `Glistening Summit` (`cai_glistening_summit`).**
 >
-> We re-checked the official macOS and Windows packages: it is indeed present in the bundled web code (`ion-dist.asar`) of `20.3155.2`, as a web-side anti-fraud browser-report component (`SendBrowserReport`, reusing the `device_check_token` endpoint), but switched off in the shipped copy. In the latest builds — macOS `20.10192.0` / `20.10192.1` / `20.10767.0` and Windows `20.10192.0` / `20.10192.1` — the identifiers and code are gone. See the section below and the evidence record.
+> I re-checked the official macOS and Windows packages: it is indeed present in the bundled web code (`ion-dist.asar`) of `20.3155.2`, as a web-side anti-fraud browser-report component (`SendBrowserReport`, reusing the `device_check_token` endpoint), but switched off in the shipped copy. In the latest builds — macOS `20.10192.0` / `20.10192.1` / `20.10767.0` and Windows `20.10192.0` / `20.10192.1` — the identifiers and code are gone. See the section below and the evidence record.
 
 > [!NOTE]
 > **Update (2026-12-30): the latest desktop builds still keep the third-party Sift browser-beacon configuration.**
 >
-> In the latest packages (`20.10192.0`, `20.10192.1`, `20.10767.0`), `ion-dist.asar` still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the remote switch `sift_browser_script_kill_switch`; `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`. We downloaded the current beacon script `s.js` (version 122) from that host and mapped its fields, `__ssid` cookie, and 1×1 GIF beacon mechanism. See “Desktop Sift browser beacon” below.
+> In the latest packages (`20.10192.0`, `20.10192.1`, `20.10767.0`), `ion-dist.asar` still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the remote switch `sift_browser_script_kill_switch`; `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`. I downloaded the current beacon script `s.js` (version 122) from that host and mapped its fields, `__ssid` cookie, and 1×1 GIF beacon mechanism. See “Desktop Sift browser beacon” below.
 
 ---
 
@@ -37,9 +37,9 @@
 
 - **The heaviest desktop piece is called `umber-finch`.** The server first hands the client a temporary key (`grant`); the client uses it to decrypt a local wasm program. The outer wrapper collects a few dozen basics; the inner wasm made **153 native system queries** on Windows and built a **136-field** report. Beyond hardware, it looks at loaded modules (Frida, MinHook, Sandboxie, Proxifier, etc.), proxy hints, hosts changes, TPM, Secure Boot, listening ports, sessions, and user names. (Update: this module is gone from stable `20.3155.2`; see the note above.)
 - **Desktop does not have just one device check.** Usage statistics, page performance, anonymous failure rows, Sentry errors/crash dumps (an unredacted memory snapshot may be attached), and the device check form five reporting paths. Bundled web code also contains autocomplete and draft-sync logic that may send text before the Send button is pressed — but that last point comes from bundled code only, not a live capture of the remote claude.ai page.
-- **Claude Code CLI tells a different story.** We found no `umber-finch`, but it does not need to inspect your motherboard: every `/v1/messages` carries `device_id`, `account_uuid`, `session_id`, the working directory, Git context, and system environment; telemetry adds process stats, terminal/IDE, package managers, `tengu_init` (68 fields in our capture), and CLI flags. **Pointing `ANTHROPIC_BASE_URL` at a gateway does not turn off telemetry to `api.anthropic.com`.**
+- **Claude Code CLI tells a different story.** I found no `umber-finch`, but it does not need to inspect your motherboard: every `/v1/messages` carries `device_id`, `account_uuid`, `session_id`, the working directory, Git context, and system environment; telemetry adds process stats, terminal/IDE, package managers, `tengu_init` (68 fields in my capture), and CLI flags. **Pointing `ANTHROPIC_BASE_URL` at a gateway does not turn off telemetry to `api.anthropic.com`.**
 - **Android is a separate building, not a smaller desktop.** Three main doors: Sift (the **raw Android ID**), Anthropic's own `device_check_token` (an encrypted VM in the APK, AndroidKeyStore attestation, and Play Integrity), and event/diagnostic/analytics SDKs. The client does not block you locally for using a VPN, root, an emulator, or a timezone; it reads those states, reports them, and the server decides.
-- **Put together, the three clients see more than any one report.** Account UUIDs, persistent device IDs, egress IP, timing, organization policy, third-party risk data, and client history meet on the server. The client is a witness; we do not hold the verdict.
+- **Put together, the three clients see more than any one report.** Account UUIDs, persistent device IDs, egress IP, timing, organization policy, third-party risk data, and client history meet on the server. The client is a witness; I do not hold the verdict.
 - **"The code can do it" is not "it happens every time."** Remote gates, sign-in mode, organization compliance, and platform behavior change what actually runs. Every claim below comes with its version and its blind spots.
 
 <p align="center">
@@ -50,10 +50,10 @@
 
 ## Follow-up check: Glistening Summit (2026-12-30)
 
-After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`cai_glistening_summit`). We tore down the official packages again, and the findings split into two parts:
+After `umber-finch` was removed, another name surfaced: `Glistening Summit` (`cai_glistening_summit`). I tore down the official packages again, and the findings split into two parts:
 
-- **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; we did not observe it actually starting.
-- **It is gone from the latest builds.** We checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
+- **It is present in `20.3155.2`, but switched off in the shipped copy.** It lives in `ion-dist.asar` (the bundled claude.ai web code), not in the native `app.asar`. The entry is the `cai_glistening_summit` flag and the `SendBrowserReport` component; a code comment reads “Anti-fraud control for claude.ai sign-in”. It reuses the `device_check_token` endpoint through a `browser_report` flow (`ask` then `send`), records the next check time in `cai_glistening_summit.next` / `.last`, and the collector reads browser/navigator properties, WebGL graphics renderer information, and a canvas test result. In the shipped copy the flag check defaults to off; I did not observe it actually starting.
+- **It is gone from the latest builds.** I checked macOS `20.10192.0` (DMG), `20.10192.1` (stable update package), and `20.10767.0` (latest-channel package), plus Windows `20.10192.0` (exe) and `20.10192.1` (stable update package). In `app.asar` and `ion-dist.asar` of those packages, `cai_glistening_summit`, `glistening_summit`, `Glistening Summit`, `SendBrowserReport`, `browser_report`, and `device_check_token` all occur 0 times, and there are no files with those names. Newer builds still contain randomly named feature flags such as `cai_glistening_boot`, `cai_glistening_galaxy`, and `cai_breezy_summit`, which are unrelated to this device-check component.
 - **Third-party Sift configuration remains.** The latest `ion-dist.asar` still contains `sift_browser_script` and `siftCdnHost` config; see the next section.
 
 The boundary is unchanged: absence from the client package only shows that this version's static files no longer include that web code; server-delivered web bundles and feature flags can still change independently. See [`evidence/glistening-summit/verification.json`](evidence/glistening-summit/verification.json) for the verification record.
@@ -62,7 +62,7 @@ The boundary is unchanged: absence from the client package only shows that this 
 
 ## Follow-up check: Desktop Sift browser beacon (2026-12-30)
 
-Sift is a third-party anti-fraud service (Sift Science). Unlike Umber Finch, it is not a local encrypted wasm module: it is a script loaded in the page plus an image beacon. Based on the latest official packages, the script we downloaded from `https://s-cdn.anthropic.com/s.js` (version 122, 58,420 bytes decompressed, SHA-256 `f3eca28a…`), and a live capture on macOS `20.10192.1` (1p login mode):
+Sift is a third-party anti-fraud service (Sift Science). Unlike Umber Finch, it is not a local encrypted wasm module: it is a script loaded in the page plus an image beacon. Based on the latest official packages, the script I downloaded from `https://s-cdn.anthropic.com/s.js` (version 122, 58,420 bytes decompressed, SHA-256 `f3eca28a…`), and a live capture on macOS `20.10192.1` (1p login mode):
 
 - **The desktop configuration is still there.** The `ion-dist.asar` of the latest stable macOS/Windows `20.10192.1` (as well as `20.10192.0` and `20.10767.0`) still contains `siftBeaconKey:"99dfa2e716"`, `siftCdnHost:"s-cdn.anthropic.com"`, and the feature switch `sift_browser_script_kill_switch`; `app.asar` still keeps `s-cdn.anthropic.com` in its allow lists. DNS shows `s-cdn.anthropic.com` CNAMEs to `b-0.hexagon-cdn.com`.
 - **How it sends.** `s.js` exposes a `_sift` command queue (`_setAccount`, `_setTrackerUrl`, `_setUserId`, `_setSessionId`, `_setRedactedQueryParams`, `_trackPageview`, etc.). `_trackPageview` collects the page signals and creates `new Image(1,1)`, requesting `https://<trackerUrl>/images/<random>.gif?<query>&z=z`; the response is a tiny 1×1 GIF. The current configuration sets `_setTrackerUrl` to `s-cdn.anthropic.com`, `_setRedactedQueryParams` to `["q","returnTo"]`, MD5-hashes `_setSessionId`, and enables `cacheStableSignals:true`; the script's default `trackerUrl` is `hexagon-analytics.com`. In the live capture, the page actually loaded `https://s-cdn.anthropic.com/js/s-122.js` (200 on first load, 304 from cache on later pages; same v122 content as `s.js`).
@@ -82,7 +82,7 @@ See [`evidence/sift/verification.json`](evidence/sift/verification.json) and [`e
 
 ## Meet the three subjects
 
-| Subject | Version | What we did | What we can conclude |
+| Subject | Version | What I did | What I can conclude |
 | --- | --- | --- | --- |
 | Claude Desktop (macOS) | `19.39161.7` | Static reading of the extracted `app.asar` | Reporting paths, headers, account states, GrowthBook, managed policy |
 | Claude Desktop (Windows) | `19.39161.4` | Unpacked installer; reviewed the device-check wrapper and encrypted file | Triggers, data lanes, encrypted container structure |
@@ -106,7 +106,7 @@ POST /api/organizations/{org}/device_check_token
 HTTP 200
 ```
 
-Nothing sexy about it. But earlier that day we had been staring at another file in the Windows install: `resources/umber-finch.bin`.
+Nothing sexy about it. But earlier that day I had been staring at another file in the Windows install: `resources/umber-finch.bin`.
 
 It is fixed per version: 191,337 bytes in `19.39161.4`, 255,597 bytes in `20.3155.1`. It does not open a socket or read your chats. Just a file sitting there. Yet there was a worker thread, a burst of network activity about 30 seconds after login, and a name that sounds like a joke: **umber-finch**.
 
@@ -136,7 +136,7 @@ Trying `grant[0:32]` in order, only block index 1 authenticated. Out came:
 - a **61,712-byte wasm program**;
 - 62,530 bytes of plaintext in total.
 
-A counter-intuitive discovery: we assumed "one file per version, therefore one key per version." The same grant captured on `20.3155.1` also opened block 1 of the older `19.39161.4` file. The plaintext length (62,265 bytes) and wasm (61,447 bytes) differed; the descriptor was identical. **The file is per-version; the key is not.** It looks more like per-cohort/per-account/rotating delivery, and we do not know the real rule.
+A counter-intuitive discovery: I assumed "one file per version, therefore one key per version." The same grant captured on `20.3155.1` also opened block 1 of the older `19.39161.4` file. The plaintext length (62,265 bytes) and wasm (61,447 bytes) differed; the descriptor was identical. **The file is per-version; the key is not.** It looks more like per-cohort/per-account/rotating delivery, and I do not know the real rule.
 
 <p align="center">
   <img src="docs/images/desktop-umber-finch.svg" alt="Desktop device check: server trigger, grant decryption, wasm execution, and final submission">
@@ -144,11 +144,11 @@ A counter-intuitive discovery: we assumed "one file per version, therefore one k
 
 ### Moving the checkup machine into a lab
 
-We rebuilt the worker's host bridge as an offline harness, loaded the native `claude-native-binding.node` from `20.3155.1`, and gave the VM the real `umberFinchAsk`, P-256 ECDH, random bytes, and AES-256-CTR. Then we ran the wasm.
+I rebuilt the worker's host bridge as an offline harness, loaded the native `claude-native-binding.node` from `20.3155.1`, and gave the VM the real `umberFinchAsk`, P-256 ECDH, random bytes, and AES-256-CTR. Then I ran the wasm.
 
 The result: **153 native `ask` queries, zero exceptions, and a 136-field report JSON in VM memory.**
 
-That report does not represent any real Claude run. The process was `node.exe`, some `given` inputs were placeholders, and the PID, versions, command line, and loaded modules belonged to the test process. It tells us what the component **can ask**, not what Claude actually **reported**.
+That report does not represent any real Claude run. The process was `node.exe`, some `given` inputs were placeholders, and the PID, versions, command line, and loaded modules belonged to the test process. It tells me what the component **can ask**, not what Claude actually **reported**.
 
 The output was always 8,291 bytes — even when every query returned fake data. Equal length only means equal format, not equal content. A useful reminder that reverse engineering often fools you with "it fits just right."
 
@@ -175,7 +175,7 @@ A few details stick with you:
 - **No explicit Authenticode/app-signature check appeared in this tested path.** But injection/hook detection is real, so "would LiteLoaderCC be recognized?" stays honestly **unknown**. No `liteloader`/`asar` strings appeared in this run, but some strings are obfuscated.
 - **Lack of chat access does not mean it knows nothing.** Usernames, paths, environment variables, sessions, and network configuration together describe a person far better than "a computer running Claude."
 
-What we still do not know: the mapping between the 136 fields and 153 queries, the trailing 16-byte checksum, how the server stores/uses reports, key rotation, the macOS App Attest/DeviceCheck branch, and the Windows multi-step challenge. And again: the offline report is a test process, not a real user's data.
+What I still do not know: the mapping between the 136 fields and 153 queries, the trailing 16-byte checksum, how the server stores/uses reports, key rotation, the macOS App Attest/DeviceCheck branch, and the Windows multi-step challenge. And again: the offline report is a test process, not a real user's data.
 
 ---
 
@@ -185,7 +185,7 @@ What we still do not know: the mapping between the 136 fields and 153 queries, t
   <img src="docs/images/desktop-data-flow.svg" alt="Five desktop reporting paths and their user controls">
 </p>
 
-In macOS `19.39161.7`, we found at least five paths:
+In macOS `19.39161.7`, I found at least five paths:
 
 | Path | Possible contents | Personal control |
 | --- | --- | --- |
@@ -237,12 +237,12 @@ Claude Code posts first-party events to:
 POST https://api.anthropic.com/api/event_logging/v2/batch
 ```
 
-On a live `2.1.358` run, a single startup/headless batch contained **102 events**. Fields we saw repeatedly:
+On a live `2.1.358` run, a single startup/headless batch contained **102 events**. Fields I saw repeatedly:
 
 - Identity: `device_id` (64 hex), `rh` (16 hex), `session_id`, `event_id`, `cc_prompt_id`, `queryChainId`, `user_message_uuid`, `tool_use_id`;
 - `process`: base64 JSON with `uptime`, `rss`, `heapTotal`, `heapUsed`, `external`, `arrayBuffers`, `constrainedMemory`, `cpuUsage`;
 - `env`: platform, Node/Bun version, interactive terminal, package managers, runtimes, shell, VCS, version, build time, custom/3p provider flags;
-- `tengu_init`: 68 fields in our capture — Git, remote host class, Docker/Compose/Devcontainer, env files, CI config, secrets refs, private registry, mobile/Xcode projects, Bazel/Nix, MCP local/hosted/remote, worktree, permission modes;
+- `tengu_init`: 68 fields in my capture — Git, remote host class, Docker/Compose/Devcontainer, env files, CI config, secrets refs, private registry, mobile/Xcode projects, Bazel/Nix, MCP local/hosted/remote, worktree, permission modes;
 - `tengu_cli_flags`: startup flags;
 - ~3,164 unique `tengu_*` identifiers in the static JS (event names and GrowthBook gates mixed).
 
@@ -252,7 +252,7 @@ It also detects terminal/IDE (VS Code, Cursor, JetBrains, Windsurf, Antigravity,
 
 > **Setting `ANTHROPIC_BASE_URL` changes where model requests go. Telemetry still goes to `api.anthropic.com`.**
 
-The stop condition in `2.1.308` only checks opt-out variables, third-party provider mode, the official gateway mode, and custom OAuth address. With a custom base URL, event logging still targets the hardcoded first-party endpoint. Our 3p capture showed exactly that: the 102-event batch, with a `custom_base_url` marker.
+The stop condition in `2.1.308` only checks opt-out variables, third-party provider mode, the official gateway mode, and custom OAuth address. With a custom base URL, event logging still targets the hardcoded first-party endpoint. My 3p capture showed exactly that: the 102-event batch, with a `custom_base_url` marker.
 
 Claude Code also fingerprints gateways from response header prefixes: LiteLLM, Helicone, Portkey, Cloudflare AI Gateway, Kong, Braintrust, Bifrost, plus Databricks by domain. It reports only the type, but it notices more than you might think.
 
@@ -277,7 +277,7 @@ No `umber-finch`; no hardware machine ID upload found (OpenTelemetry has host de
 
 # Chapter 4 — Android: three doors in your pocket
 
-On December 26 we pulled `com.anthropic.claude` from an Android 16 phone:
+On December 26 I pulled `com.anthropic.claude` from an Android 16 phone:
 
 - `base.apk` ~74.5 MB, 1,335 entries, 7 DEX files;
 - `split_config.arm64_v8a.apk` with 11 ARM64 libraries;
@@ -324,7 +324,7 @@ Static picture:
 
 Reported categories from the Android report: Android ID SHA-256, VPN/proxy yes/no, root/emulator/debug state, SIM and hardware overview, hardware-key proof, Play Integrity. Play Integrity runs through `h83.d.C` with project `90637372055`; token failure does not block the request locally — the server decides (`missing_client_attestation`, `attestation_rejected`).
 
-Honesty: **we did not capture live Android traffic and did not decrypt `tables.bin`.** The above is static capability; how much overlaps with desktop `umber-finch` remains unknown. But the naming, grant flow, and host-function style make them obvious relatives.
+Honesty: **I did not capture live Android traffic and did not decrypt `tables.bin`.** The above is static capability; how much overlaps with desktop `umber-finch` remains unknown. But the naming, grant flow, and host-function style make them obvious relatives.
 
 ### Gate 3 — other telemetry and SDKs
 
@@ -369,19 +369,19 @@ Three observations:
 
 # Chapter 6 — The risk-control view
 
-We do not have Anthropic's risk rules and did not run causal ban experiments. What follows is dimensions, not trigger rules.
+I do not have Anthropic's risk rules and did not run causal ban experiments. What follows is dimensions, not trigger rules.
 
-1. **Account-device correlation.** Many device IDs on one account, one device with many accounts, sudden hardware changes, or the same Android ID/Play Integrity/attestation appearing across accounts can form graphs. Whether the server builds them, we cannot see.
+1. **Account-device correlation.** Many device IDs on one account, one device with many accounts, sudden hardware changes, or the same Android ID/Play Integrity/attestation appearing across accounts can form graphs. Whether the server builds them, I cannot see.
 2. **Environment authenticity.** VM/sandbox signs, debugger, Frida/MinHook hooks, proxy/VPN tags, emulator, root, hosts edits, non-public TLS roots, open DevTools, modified clients — all indicate an environment that may have been changed. Clients rarely block; they report. Servers may weigh them against automation/device-farm patterns.
 3. **Behavior and rhythm.** Five-second input counts, launch timing, idle buckets, event batch cadence, request intervals, concurrency, which features/models are used. Single fields say little; time series say more.
-4. **Region, network, payments.** Egress IP, timezone, language, SIM country, carrier, payment channel, subscription type, org compliance. Some come from the client; some straight from the network. We do not guess server weights.
+4. **Region, network, payments.** Egress IP, timezone, language, SIM country, carrier, payment channel, subscription type, org compliance. Some come from the client; some straight from the network. I do not guess server weights.
 5. **Third-party and organization data.** Sift, Datadog, Sentry, Firebase/Statsig, Plaid, Play Integrity, managed config, compliance taints (HIPAA, ZDR, customerKey). The same client behaves differently depending on the account and organization.
 
-> Static analysis proves capability, not that any specific check caused any specific decision. We will not claim "VPN = ban" without server-side evidence we do not have.
+> Static analysis proves capability, not that any specific check caused any specific decision. I will not claim "VPN = ban" without server-side evidence I do not have.
 
 ---
 
-# Chapter 7 — How we looked, and what we refuse to overclaim
+# Chapter 7 — How I looked, and what I refuse to overclaim
 
 ### Evidence and references
 
@@ -424,7 +424,7 @@ At 1 a.m. I kept looking at that 8,291-byte output. It is small and plain: a des
 
 Desktop, CLI, Android are not judges. They are not even police. They are clerks taking notes at a desk: name, address, configuration, whether someone moved the mouse just now, whether any odd hooking tools are loaded. Then they tidy the papers and pass them up.
 
-What happens next depends on the person across the table — account history, egress IP, payments, organization compliance, and rules we cannot see. We may never see that side. But we can at least know what is in the folder.
+What happens next depends on the person across the table — account history, egress IP, payments, organization compliance, and rules I cannot see. I may never see that side. But I can at least know what is in the folder.
 
 This is not a panic piece and not a "never use it" piece. It is just a light left on. Once you know what is in the folder, you can decide which features are worth it, which settings to turn off, which platforms you trust, and which questions to ask the people building the product. Transparency is not trust by itself — but it gives the conversation an honest place to start.
 

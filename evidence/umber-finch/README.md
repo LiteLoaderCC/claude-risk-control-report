@@ -2,7 +2,7 @@
 
 这个目录保存主报告 [README.md](../../README.md) 中用到的桌面端设备检查原始载荷、解密密钥、解密后的程序与调用代码，方便任何人离线复核。
 
-> **后续更新（2026-12-28）：** 最新稳定版 **20.3155.2**（macOS arm64 与 Windows x64）已经移除了 `umber-finch`。我们复核了官方 macOS DMG 与 Windows Squirrel 安装包：两个平台的 `resources/` 下都没有 `umber-finch.bin`，`app.asar` 中 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token`、`4002574122` 的命中次数均为 0，`heavy-work-worker` 中也没有 `umberFinchAsk` 调用。因此这里只保留 `19.39161.4` 与 `20.3155.1` 的载荷；20.3155.2 的复核记录见 [`20.3155.2/verification.json`](20.3155.2/verification.json)。
+> **后续更新（2026-12-28）：** 最新稳定版 **20.3155.2**（macOS arm64 与 Windows x64）已经移除了 `umber-finch`。我复核了官方 macOS DMG 与 Windows Squirrel 安装包：两个平台的 `resources/` 下都没有 `umber-finch.bin`，`app.asar` 中 `umber-finch`、`umberFinch`、`sendUmberFinch`、`umberFinchAsk`、`device_check_token`、`4002574122` 的命中次数均为 0，`heavy-work-worker` 中也没有 `umberFinchAsk` 调用。因此这里只保留 `19.39161.4` 与 `20.3155.1` 的载荷；20.3155.2 的复核记录见 [`20.3155.2/verification.json`](20.3155.2/verification.json)。
 
 > 这里只放研究所需的载荷和代码，不放真实账号、组织 UUID、完整抓包日志、原始 `grant/challenge`、`report.json`、`memory.bin` 或其他包含本机标识的私密数据。
 
