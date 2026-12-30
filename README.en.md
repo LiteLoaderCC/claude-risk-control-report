@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <img src="docs/images/hero.svg" alt="What does Claude actually see? A three-platform teardown of Claude Desktop, Claude Code CLI, and Android APK risk-control reporting">
+  <img src="docs/images/hero.en.svg" alt="What does Claude actually see? A three-platform teardown of Claude Desktop, Claude Code CLI, and Android APK risk-control reporting">
 </p>
 
 > This is a public investigation notebook and a technical record that other people can check.
@@ -153,7 +153,7 @@ The boundary is unchanged: absence from the client package only shows that this 
 - **"The code can do it" is not "it happens every time."** Remote gates, sign-in mode, organization compliance, and platform behavior change what actually runs. Every claim below comes with its version and its blind spots.
 
 <p align="center">
-  <img src="docs/images/three-platforms.svg" alt="Overview of what Desktop, CLI, and Android report">
+  <img src="docs/images/three-platforms.en.svg" alt="Overview of what Desktop, CLI, and Android report">
 </p>
 
 ---
@@ -217,7 +217,7 @@ Trying `grant[0:32]` in order, only block index 1 authenticated. Out came:
 A counter-intuitive discovery: I assumed "one file per version, therefore one key per version." The same grant captured on `20.3155.1` also opened block 1 of the older `19.39161.4` file. The plaintext length (62,265 bytes) and wasm (61,447 bytes) differed; the descriptor was identical. **The file is per-version; the key is not.** It looks more like per-cohort/per-account/rotating delivery, and I do not know the real rule.
 
 <p align="center">
-  <img src="docs/images/desktop-umber-finch.svg" alt="Desktop device check: server trigger, grant decryption, wasm execution, and final submission">
+  <img src="docs/images/desktop-umber-finch.en.svg" alt="Desktop device check: server trigger, grant decryption, wasm execution, and final submission">
 </p>
 
 ### Moving the checkup machine into a lab
@@ -260,7 +260,7 @@ What I still do not know: the mapping between the 136 fields and 153 queries, th
 # Chapter 2 — Desktop has more than one mouth
 
 <p align="center">
-  <img src="docs/images/desktop-data-flow.svg" alt="Five desktop reporting paths and their user controls">
+  <img src="docs/images/desktop-data-flow.en.svg" alt="Five desktop reporting paths and their user controls">
 </p>
 
 In macOS `19.39161.7`, I found at least five paths:
@@ -290,7 +290,7 @@ A few specifics:
 # Chapter 3 — Claude Code: writing code and a desk résumé at the same time
 
 <p align="center">
-  <img src="docs/images/cli-what-it-sends.svg" alt="Claude Code CLI model-request metadata and automatic telemetry">
+  <img src="docs/images/cli-what-it-sends.en.svg" alt="Claude Code CLI model-request metadata and automatic telemetry">
 </p>
 
 ### Every prompt carries a badge
@@ -365,7 +365,7 @@ On December 26 I pulled `com.anthropic.claude` from an Android 16 phone:
 The 7 DEX files contain **75,447 class definitions**, ~267k method bodies, and 2.26 million call instructions. JADX produced 68k+ Java files with ~1.4k decompile errors. A modern Compose + Kotlin + Rust + SDK app, not a one-evening script.
 
 <p align="center">
-  <img src="docs/images/android-flow.svg" alt="Android APK: Sift, Anthropic device check, and analytics/diagnostic lanes">
+  <img src="docs/images/android-flow.en.svg" alt="Android APK: Sift, Anthropic device check, and analytics/diagnostic lanes">
 </p>
 
 ### Gate 1 — Sift: open before you even log in
@@ -425,7 +425,7 @@ An HTTP proxy alone does **not** proxy WebRTC voice UDP: no STUN/TURN hostnames,
 # Chapter 5 — All three at one table
 
 <p align="center">
-  <img src="docs/images/network-checks.svg" alt="WebRTC, DNS, proxy, VPN, and region checks across the three platforms">
+  <img src="docs/images/network-checks.en.svg" alt="WebRTC, DNS, proxy, VPN, and region checks across the three platforms">
 </p>
 
 | Dimension | Desktop | CLI | Android |
