@@ -207,5 +207,6 @@
     "ion-dist.asar contains one device_check_token reference on both platforms, in bundled web code that posts to /api/organizations/{org}/device_check_token as part of session_report logic. app.asar contains none.",
     "The four heavy-work-worker files still contain generic 'finch' substrings (2 and 5 occurrences in two files), but no umberFinch, umberFinchAsk, askNative, or device_check occurrences.",
     "Windows claude.exe, claude-native-binding.node, and Update.exe were also searched for umber-finch, umberFinch, UmberFinch, sendUmberFinch, umberFinchAsk, device_check_token, and 4002574122 with zero hits. The Windows installer was unpacked with 7-Zip to obtain the embedded nupkg."
-  ]
+  ],
+  "archivePayloadNote": "20.3155.2/umber-finch.bin in this repository is a byte-identical archival copy of 20.3155.1/umber-finch.bin (SHA-256 9f95cf5235891c154b92b2ab55afce0bc15e7ec924621aa1d5cce6fa2f3a3a08); the official 20.3155.2 packages do not contain it."
 }

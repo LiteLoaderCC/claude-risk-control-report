@@ -567,7 +567,7 @@ Sift、Datadog、Sentry、Firebase/Statsig、Plaid、Google Play Integrity……
 - `20.3155.1/wrapper.js`、`worker-extract.txt`、`asks.txt`：官方包装/worker 提取代码和 153 条离线查询清单；
 - `decrypt.mjs`：不联网、仅用 Node.js 内置模块就能复核解密的脚本；
 - `19.39161.4/`：旧版解密结果，用来验证同一把密钥确实能解开两个版本；
-- `20.3155.2/verification.json`：最新稳定版（macOS arm64 与 Windows x64）已移除 `umber-finch` 的逐字节复核记录（该版本没有加密载荷可收录）。
+- `20.3155.2/verification.json`：最新稳定版（macOS arm64 与 Windows x64）已移除 `umber-finch` 的逐字节复核记录；同目录下的 `umber-finch.bin` 是与 `20.3155.1` 字节相同的存档副本（官方 `20.3155.2` 安装包中已无此文件）。
 
 对应说明与哈希见 [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md)。
 

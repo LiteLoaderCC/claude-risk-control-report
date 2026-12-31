@@ -480,7 +480,7 @@ Included:
 - `20.3155.1/wrapper.js`, `worker-extract.txt`, `asks.txt`: extracted official wrapper/worker code and the list of 153 offline queries;
 - `decrypt.mjs`: offline Node.js script that reproduces decryption with built-in modules only;
 - `19.39161.4/`: old-version decrypted output, showing the same key opens both versions;
-- `20.3155.2/verification.json`: byte-level record showing that the latest stable release (macOS arm64 and Windows x64) no longer contains `umber-finch` (there is no payload to include for that version).
+- `20.3155.2/verification.json`: byte-level record showing that the latest stable release (macOS arm64 and Windows x64) no longer contains `umber-finch`; the `umber-finch.bin` in the same directory is a byte-identical archival copy of the `20.3155.1` payload (the official `20.3155.2` packages no longer include it).
 
 See [`evidence/umber-finch/README.md`](evidence/umber-finch/README.md) for details and hashes.
 
